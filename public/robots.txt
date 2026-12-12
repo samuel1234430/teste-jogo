@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nex-strike-iywm.onrender.com/sitemap.xml
