@@ -2357,6 +2357,7 @@
       nexSocket.on('connect', () => {
         mpManager.connected = true;
         mpManager.clientId = nexSocket.id;
+        nexSocket.emit('joinRoom', { room: roomCode });
         multiplayerEnabled = true;
         mpManager.updateUI();
         showLobbyToast('Conectado ao servidor NEX STRIKE!');
@@ -2368,6 +2369,8 @@
         }
       });
       nexSocket.on('welcome', data => {
+        if (data && data.room) { roomCode = data.room; mpManager.updateUI(); }
+        mpManager.remotePeers.clear();
         if (data && data.self) { player.pos.set(data.self.x || 0, data.self.y || 0, data.self.z || 0); player.yaw = data.self.yaw || 0; }
         (data && data.players || []).forEach(p => { mpManager.handleMessage({ type:'state', senderId:p.id, room:roomCode, name:'Operador_'+String(p.id).slice(-4), x:p.x||0, y:p.y||0, z:p.z||0, yaw:p.yaw||0, alive:true, kills:p.kills||0 }); });
         mpManager.updateUI();
@@ -3267,6 +3270,7 @@
           return;
         }
         if (nexSocket.connected) {
+          nexSocket.emit('joinRoom', { room: roomCode });
           multiplayerEnabled = true;
           mpManager.connected = true;
           mpManager.updateUI();
