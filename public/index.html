@@ -1408,11 +1408,15 @@
 
     // ==================== THREE.JS SCENE SETUP ====================
     const canvas = document.getElementById('game-canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const isMobileDevice = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760;
+    const getRenderPixelRatio = () => isMobileDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobileDevice, powerPreference: isMobileDevice ? 'low-power' : 'high-performance' });
+    renderer.setPixelRatio(getRenderPixelRatio());
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !isMobileDevice;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Mobile preset: prioritize stable frame time and avoid expensive shadow passes.
+    if (isMobileDevice) renderer.info.autoReset = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
 
@@ -3478,6 +3482,7 @@
 
     // ==================== ANIMATION LOOP ====================
     let lastFrameTime = performance.now();
+    let lastMobileRenderTime = 0;
 
     function animate(now) {
       requestAnimationFrame(animate);
@@ -3512,14 +3517,17 @@
         drawRadar();
       }
 
-      renderer.render(scene, camera);
+      if (!isMobileDevice || currentTime - lastMobileRenderTime >= 1000 / 30) {
+        renderer.render(scene, camera);
+        lastMobileRenderTime = currentTime;
+      }
     }
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(getRenderPixelRatio());
     });
 
     function initApp() {
