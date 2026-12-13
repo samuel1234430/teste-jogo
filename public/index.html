@@ -735,21 +735,22 @@
       height: 34px;
     }
 
-    #crosshair.on-target .ch-line {
-      background: #fb4242;
-      box-shadow: 0 0 5px rgba(0,0,0,0.95), 0 0 7px rgba(239,68,68,0.95);
-    }
-    #crosshair.on-target .ch-dot {
-      background: #ff2525;
-      box-shadow: 0 0 8px #ef4444;
-    }
-    #crosshair.on-target {
-      filter: drop-shadow(0 0 3px rgba(239,68,68,0.75));
-    }
-
     #crosshair.aiming .ch-line {
       background: #ffffff;
       box-shadow: 0 0 5px rgba(0,0,0,0.95), 0 0 3px #38bdf8;
+    }
+
+    /* A condição on-target sempre prevalece, inclusive enquanto mira. */
+    #crosshair.on-target .ch-line {
+      background: #ff3030 !important;
+      box-shadow: 0 0 5px rgba(0,0,0,0.95), 0 0 9px rgba(239,68,68,1);
+    }
+    #crosshair.on-target .ch-dot {
+      background: #ff2525 !important;
+      box-shadow: 0 0 8px #ef4444;
+    }
+    #crosshair.on-target {
+      filter: drop-shadow(0 0 3px rgba(239,68,68,0.85));
     }
 
     .ch-line {
@@ -762,7 +763,7 @@
     .ch-bottom { width: 2px; height: 7px; left: 50%; bottom: 0; transform: translateX(-50%); }
     .ch-left { height: 2px; width: 7px; top: 50%; left: 0; transform: translateY(-50%); }
     .ch-right { height: 2px; width: 7px; top: 50%; right: 0; transform: translateY(-50%); }
-    .ch-dot { width: 3px; height: 3px; border-radius: 50%; background: #ef4444; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+    .ch-dot { width: 3px; height: 3px; border-radius: 50%; background: #ffffff; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 
     #hitmarker {
       position: fixed;
@@ -4013,10 +4014,13 @@
         return;
       }
 
+      // Atualiza as matrizes antes do raycast: a câmera e os bots se moveram neste frame.
+      camera.updateMatrixWorld(true);
       aimRaycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
       let nearestBotDistance = Infinity;
       for (const bot of bots) {
-        if (!bot.alive || !bot.root.visible) continue;
+        if (!bot.alive || !bot.root || !bot.root.visible) continue;
+        bot.root.updateMatrixWorld(true);
         const hits = aimRaycaster.intersectObject(bot.root, true);
         if (hits.length && hits[0].distance < nearestBotDistance) {
           nearestBotDistance = hits[0].distance;
@@ -4028,13 +4032,17 @@
         return;
       }
 
+      // Uma parede/obstáculo à frente do bot impede a mudança para vermelho.
       const wallBox = new THREE.Box3();
       let nearestWallDistance = Infinity;
       for (const c of colliders) {
         wallBox.min.set(c.minX, c.minY, c.minZ);
         wallBox.max.set(c.maxX, c.maxY, c.maxZ);
         const point = aimRaycaster.ray.intersectBox(wallBox, new THREE.Vector3());
-        if (point) nearestWallDistance = Math.min(nearestWallDistance, camera.position.distanceTo(point));
+        if (point) {
+          const wallDistance = camera.position.distanceTo(point);
+          if (wallDistance < nearestWallDistance) nearestWallDistance = wallDistance;
+        }
       }
       ch.classList.toggle('on-target', nearestBotDistance < nearestWallDistance - 0.08);
     }
