@@ -720,12 +720,24 @@
       width: 28px;
       height: 28px;
       pointer-events: none;
-      z-index: 14;
+      z-index: 30;
       display: none;
     }
 
     #crosshair.visible {
-      display: block;
+      display: block !important;
+      visibility: visible;
+      opacity: 1;
+    }
+
+    #crosshair.aiming {
+      width: 34px;
+      height: 34px;
+    }
+
+    #crosshair.aiming .ch-line {
+      background: #ffffff;
+      box-shadow: 0 0 5px rgba(0,0,0,0.95), 0 0 3px #38bdf8;
     }
 
     .ch-line {
@@ -3830,15 +3842,23 @@
       lastDragX = e.clientX;
       lastDragY = e.clientY;
       if (e.button === 0) mouseDown = true;
-      if (e.button === 2 && currentWeaponId === 'hunter') {
-        player.scoped = !player.scoped;
-        const sc = document.getElementById('scope-vignette');
-        if (sc) sc.classList.toggle('scoped', player.scoped);
+      if (e.button === 2) {
+        const ch = document.getElementById('crosshair');
+        if (ch) ch.classList.add('aiming');
+        if (currentWeaponId === 'hunter') {
+          player.scoped = !player.scoped;
+          const sc = document.getElementById('scope-vignette');
+          if (sc) sc.classList.toggle('scoped', player.scoped);
+        }
       }
     });
 
     window.addEventListener('mouseup', (e) => {
       if (e.button === 0) mouseDown = false;
+      if (e.button === 2) {
+        const ch = document.getElementById('crosshair');
+        if (ch) ch.classList.remove('aiming');
+      }
       dragAimActive = false;
     });
 
