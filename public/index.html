@@ -1548,7 +1548,94 @@
 
     const groundBumpTex = createProceduralBumpTexture('#8f7a63', '#3f3428', 11);
     const metalBumpTex = createProceduralBumpTexture('#586575', '#1f2933', 23);
+
     const brickBumpTex = createProceduralBumpTexture('#8c4a3c', '#3d1e18', 37);
+
+    // Texturas de cor procedurais e leves: sem downloads externos e compatíveis com celular.
+    function createSurfaceColorTexture(kind, seed) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      const base = kind === 'metal' ? '#d2d8df' : (kind === 'brick' ? '#e2d4c8' : '#e3dfd5');
+      g.fillStyle = base;
+      g.fillRect(0, 0, 128, 128);
+      let s = seed * 9301 + 49297;
+      const rand = () => {
+        s = (s * 9301 + 49297) % 233280;
+        return s / 233280;
+      };
+      for (let i = 0; i < 1150; i++) {
+        const v = Math.floor(95 + rand() * 145);
+        g.fillStyle = `rgba(${v},${v},${v},${kind === 'metal' ? 0.17 : 0.13})`;
+        const size = kind === 'metal' ? 1 + rand() * 2 : 1 + rand() * 3;
+        g.fillRect(rand() * 128, rand() * 128, size, size);
+      }
+      if (kind === 'metal') {
+        g.globalAlpha = 0.16;
+        g.strokeStyle = '#596675';
+        g.lineWidth = 1;
+        for (let y = 10; y < 128; y += 18) {
+          g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke();
+        }
+        for (let x = 12; x < 128; x += 32) {
+          g.fillStyle = '#596675';
+          [[x, 8], [x, 118]].forEach(([px, py]) => {
+            g.beginPath(); g.arc(px, py, 1.5, 0, Math.PI * 2); g.fill();
+          });
+        }
+      } else if (kind === 'brick') {
+        g.globalAlpha = 0.20;
+        g.strokeStyle = '#79564a';
+        g.lineWidth = 2;
+        for (let y = 0; y < 128; y += 24) {
+          g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke();
+          const offset = (Math.floor(y / 24) % 2) * 24;
+          for (let x = offset; x < 128; x += 48) {
+            g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 24); g.stroke();
+          }
+        }
+      } else {
+        g.globalAlpha = 0.12;
+        g.strokeStyle = '#8b8171';
+        for (let i = 0; i < 28; i++) {
+          const x = rand() * 128, y = rand() * 128;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rand() - .5) * 18, y + (rand() - .5) * 18); g.stroke();
+        }
+      }
+      g.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(kind === 'metal' ? 2.2 : 3.2, kind === 'metal' ? 2.2 : 3.2);
+      tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      tex.encoding = THREE.sRGBEncoding;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const surfaceTextures = {
+      ground: createSurfaceColorTexture('ground', 41),
+      metal: createSurfaceColorTexture('metal', 53),
+      brick: createSurfaceColorTexture('brick', 67)
+    };
+
+    function applyTexturesToGroup(group) {
+      group.traverse((object) => {
+        if (!object.isMesh || !object.material) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((material) => {
+          if (!material || !(material.isMeshStandardMaterial || material.isMeshPhysicalMaterial)) return;
+          if (!material.map) {
+            const metalLike = material.metalness > 0.42;
+            const brickLike = material.roughness > 0.92 && material.metalness < 0.08;
+            material.map = metalLike ? surfaceTextures.metal : (brickLike ? surfaceTextures.ground : surfaceTextures.ground);
+            material.needsUpdate = true;
+          }
+        });
+      });
+    }
+
 
     // ==================== LOBBY 3D HERO & STAGE ====================
     const lobbyStageGroup = new THREE.Group();
@@ -1909,6 +1996,7 @@
 
       createRampObstacle(-12, -14, 4.2, 6.5, 3.2, 'z', 1, wallMat);
       createRampObstacle(12, 14, 4.2, 6.5, 3.2, 'z', -1, wallMat);
+      applyTexturesToGroup(arenaGroup);
     }
 
     // ==================== REALISTIC 3D WEAPON VIEWMODEL ====================
@@ -2043,6 +2131,7 @@
       leftForearm.rotation.set(-0.2, 0.52, -0.2);
 
       weaponBodyGroup.add(rightForearm, leftForearm);
+      applyTexturesToGroup(weaponBodyGroup);
 
       muzzleFlashLight.position.set(0, 0.022, -0.22 - barrelLen);
       muzzleFlashMesh.position.set(0, 0.022, -0.2 - barrelLen);
@@ -2133,6 +2222,7 @@
       armPivot.add(shoulderR, forearmR, leftHandPivot, botGunGroup);
       root.add(armPivot);
 
+      applyTexturesToGroup(root);
       botsGroup.add(root);
 
       const spawnAngles = [0.4, 1.5, 2.5, 3.8, 5.1];
@@ -3634,6 +3724,8 @@
 
     function initApp() {
       buildMap(currentMapId);
+      applyTexturesToGroup(lobbyGroup);
+      applyTexturesToGroup(heroGroup);
       applySkinToHero(currentSkinId);
       exitToLobby();
       mpManager.updateUI();
