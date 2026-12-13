@@ -3386,6 +3386,54 @@
       }
     });
 
+    // Mobile camera look: arraste o dedo na metade direita da tela.
+    // Os controles de movimento e ação ficam excluídos desta área.
+    let mobileLookTouchId = null;
+    let mobileLookLastX = 0;
+    let mobileLookLastY = 0;
+    const mobileLookSensitivity = 0.006;
+
+    function isMobileLookTouch(touch) {
+      const x = touch.clientX;
+      const y = touch.clientY;
+      if (x < window.innerWidth * 0.42) return false;
+      const target = document.elementFromPoint(x, y);
+      if (target && target.closest && target.closest('#m-jump, #m-slide, #m-fire, #m-pad')) return false;
+      return true;
+    }
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (mode !== 'FPS' || mobileLookTouchId !== null) return;
+      const touch = Array.from(e.changedTouches).find(isMobileLookTouch);
+      if (!touch) return;
+      mobileLookTouchId = touch.identifier;
+      mobileLookLastX = touch.clientX;
+      mobileLookLastY = touch.clientY;
+      e.preventDefault();
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (mode !== 'FPS' || mobileLookTouchId === null) return;
+      const touch = Array.from(e.changedTouches).find(t => t.identifier === mobileLookTouchId);
+      if (!touch) return;
+      const dx = touch.clientX - mobileLookLastX;
+      const dy = touch.clientY - mobileLookLastY;
+      mobileLookLastX = touch.clientX;
+      mobileLookLastY = touch.clientY;
+      player.yaw -= dx * mobileLookSensitivity;
+      player.pitch = Math.max(-1.42, Math.min(1.42, player.pitch - dy * mobileLookSensitivity));
+      e.preventDefault();
+    }, { passive: false });
+
+    function endMobileLookTouch(e) {
+      if (mobileLookTouchId === null) return;
+      if (Array.from(e.changedTouches).some(t => t.identifier === mobileLookTouchId)) {
+        mobileLookTouchId = null;
+      }
+    }
+    window.addEventListener('touchend', endMobileLookTouch, { passive: true });
+    window.addEventListener('touchcancel', endMobileLookTouch, { passive: true });
+
     canvas.addEventListener('mousedown', (e) => {
       if (mode !== 'FPS') return;
       sfx.init();
