@@ -238,7 +238,7 @@ function start(){
  socket.on('hit',d=>{if(d.targetId===id){document.body.style.filter='brightness(1.7)';setTimeout(()=>document.body.style.filter='',90)}});
  animate();
 }
-function addRemote(p){if(p.id===id)return;const m=block(p.x,1,p.z,.75,2,.75,0xd94b45);remote[p.id]=m}
+function addRemote(p){if(p.id===id)return;const m=block(p.x,1+(p.y||0),p.z,.75,2,.75,0xd94b45);remote[p.id]=m}
 function reload(){if(reloading||ammo===30)return;reloading=true;weaponHud.textContent=weapon+' · RECARREGANDO';setTimeout(()=>{ammo=30;reloading=false;weaponHud.textContent=weapon+' · '+ammo+'/30'},1100)}
 function shoot(){if(!socket?.connected||reloading)return;if(ammo<=0){reload();return}ammo--;weaponHud.textContent=weapon+' · '+ammo+'/30';socket.emit('shoot',{yaw})}
 function switchWeapon(which){weapon=which===1?'UMP-45':'M4 Carbine';ammo=which===1?30:30;weaponHud.textContent=weapon+' · '+ammo+'/30';if(camera){const old=camera.children.find(o=>o.userData.weapon);if(old)camera.remove(old);buildWeapon();camera.children[camera.children.length-1].userData.weapon=true}}
