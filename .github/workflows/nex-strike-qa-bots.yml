@@ -1,3 +1,4 @@
+# QA-only automation; targets the isolated Render staging service, never production.
 name: NEX STRIKE QA bots
 
 on:
