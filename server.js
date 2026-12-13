@@ -120,7 +120,7 @@ io.on('connection', socket => {
     if (!blocked(nextX, p.z)) p.x = nextX;
     if (!blocked(p.x, nextZ)) p.z = nextZ;
     if (Number.isFinite(Number(data.yaw))) p.yaw = Number(data.yaw);
-    if (Number.isFinite(Number(data.y))) p.y = Math.max(0, Math.min(7.8, Number(data.y)));
+    if (Number.isFinite(Number(data.y))) p.y = Math.max(0, Math.min(8.4, Number(data.y)));
 
     io.emit('moved', publicPlayer(p));
   });
