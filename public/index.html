@@ -1048,9 +1048,6 @@
           <button id="btn-mp-join" class="mp-mini-btn">CONECTAR</button>
         </div>
         <div id="mp-status-text" style="font-size:0.7rem;color:#94a3b8;">Offline/Local • Pronto para sincronizar</div>
-        <div class="mp-row">
-          <button id="btn-download-html" class="mp-mini-btn" style="flex:1;">⬇ BAIXAR .HTML</button>
-        </div>
       </div>
 
       <button id="btn-change-map" class="btn-change">CHANGE</button>
@@ -3278,27 +3275,6 @@
       btnMpJoin.addEventListener('click', () => {
         const inp = document.getElementById('mp-room-input');
         mpManager.connect(inp ? inp.value : 'SALA-01');
-      });
-    }
-
-    const btnDownloadHtml = document.getElementById('btn-download-html');
-    if (btnDownloadHtml) {
-      btnDownloadHtml.addEventListener('click', () => {
-        try {
-          const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = 'nex-strike.html';
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-          showLobbyToast('Baixando krunkblox-fps.html...');
-        } catch (_) {
-          showLobbyToast('Use o menu do editor para baixar o arquivo');
-        }
       });
     }
 
