@@ -1825,35 +1825,35 @@
     addVoxel(legLMesh, voxelBlack, [0.35, 0.18, 0.40], [0, 0.36, 0.015]);
     addVoxel(legLMesh, voxelBlack, [0.38, 0.16, 0.48], [0, -0.48, 0.06]);
 
-    // Pose de combate: braço direito leva a arma para a mão, à frente e ao lado do corpo.
-    armRGroup.rotation.x = -0.82;
-    armLGroup.rotation.x = -0.92;
+    // Pose de combate: os dois braços cruzam à frente do peito para apoiar um rifle longo.
+    armRGroup.rotation.set(-0.72, 0, -0.72);
+    armLGroup.rotation.set(-0.72, 0, 0.72);
 
-    // Rifle azul posicionado na mão direita, fora do centro do torso e apontado para a frente.
+    // Rifle longo azul, atravessado na diagonal do peito e apoiado pelas duas mãos.
     const heroGun = new THREE.Group();
-    heroGun.position.set(0.42, 1.28, 0.65);
-    heroGun.rotation.y = 0.0;
+    heroGun.position.set(0, 1.38, 0.72);
+    heroGun.rotation.set(0, Math.PI / 2, -0.18);
     const gunLightBlue = new THREE.MeshStandardMaterial({ color: 0x75cce3, roughness: 0.42, metalness: 0.35 });
     const gunMidBlue = new THREE.MeshStandardMaterial({ color: 0x329bb5, roughness: 0.48, metalness: 0.42 });
     const gunDarkBlue = new THREE.MeshStandardMaterial({ color: 0x14566b, roughness: 0.58, metalness: 0.32 });
     const gunGripMat = new THREE.MeshStandardMaterial({ color: 0x174e61, roughness: 0.78, metalness: 0.12 });
-    // Corpo principal e tampa superior.
-    addVoxel(heroGun, gunMidBlue, [0.17, 0.16, 0.72], [0, 0, 0]);
-    addVoxel(heroGun, gunLightBlue, [0.19, 0.045, 0.62], [0, 0.105, -0.015]);
-    addVoxel(heroGun, gunDarkBlue, [0.205, 0.035, 0.36], [0, 0.145, -0.02]);
-    // Cano frontal, mira e ponta.
-    const heroGunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.032, 0.38, 8), gunDarkBlue);
-    heroGunBarrel.rotation.x = Math.PI / 2;
-    heroGunBarrel.position.set(0, 0.015, 0.53);
+    // Corpo comprido do rifle, coronha à esquerda e cano longo à direita.
+    addVoxel(heroGun, gunMidBlue, [1.12, 0.16, 0.18], [0, 0, 0]);
+    addVoxel(heroGun, gunLightBlue, [0.98, 0.045, 0.20], [0.02, 0.105, 0]);
+    addVoxel(heroGun, gunDarkBlue, [0.62, 0.035, 0.205], [0.30, 0.145, 0]);
+    addVoxel(heroGun, gunDarkBlue, [0.48, 0.16, 0.24], [-0.82, -0.015, 0]);
+    addVoxel(heroGun, gunLightBlue, [0.22, 0.10, 0.27], [-1.13, -0.015, 0]);
+    // Cano estendido e supressor.
+    const heroGunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.035, 1.02, 8), gunDarkBlue);
+    heroGunBarrel.rotation.z = Math.PI / 2;
+    heroGunBarrel.position.set(1.05, 0.015, 0);
     heroGun.add(heroGunBarrel);
-    addVoxel(heroGun, gunLightBlue, [0.11, 0.08, 0.12], [0, 0.02, 0.77]);
-    addVoxel(heroGun, gunDarkBlue, [0.07, 0.045, 0.20], [0, 0.13, 0.05]);
-    // Carregador e empunhadura.
-    addVoxel(heroGun, gunMidBlue, [0.12, 0.27, 0.16], [0, -0.20, -0.08]);
-    addVoxel(heroGun, gunGripMat, [0.12, 0.25, 0.13], [0.02, -0.19, 0.20]);
-    // Coronhas traseiras com recorte visual.
-    addVoxel(heroGun, gunDarkBlue, [0.18, 0.13, 0.28], [0, -0.015, -0.48]);
-    addVoxel(heroGun, gunLightBlue, [0.13, 0.08, 0.18], [0, -0.02, -0.65]);
+    addVoxel(heroGun, gunMidBlue, [0.34, 0.12, 0.14], [1.72, 0.015, 0]);
+    addVoxel(heroGun, gunDarkBlue, [0.30, 0.085, 0.12], [1.98, 0.015, 0]);
+    // Mira superior, carregador e empunhadura.
+    addVoxel(heroGun, gunDarkBlue, [0.24, 0.12, 0.14], [0.10, 0.15, 0]);
+    addVoxel(heroGun, gunMidBlue, [0.16, 0.28, 0.15], [0.15, -0.20, 0]);
+    addVoxel(heroGun, gunGripMat, [0.13, 0.24, 0.14], [-0.30, -0.17, 0]);
     heroGroup.add(heroGun);
 
     heroGroup.add(armRGroup, armLGroup, legRMesh, legLMesh);
