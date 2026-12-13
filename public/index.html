@@ -103,10 +103,27 @@ function buildWeapon(){
  }
  group.position.set(0,0,0);camera.add(group);
 }
+function addSkyDecorations(){
+ // Sol visível no horizonte, com brilho suave.
+ const sun=new THREE.Mesh(new THREE.SphereGeometry(3,32,24),new THREE.MeshBasicMaterial({color:0xffe6a1}));
+ sun.position.set(-8,19,-43);scene.add(sun);
+ const halo=new THREE.Mesh(new THREE.SphereGeometry(4.1,32,24),new THREE.MeshBasicMaterial({color:0xffd477,transparent:true,opacity:.13,depthWrite:false}));
+ halo.position.copy(sun.position);scene.add(halo);
+ // Nuvens leves formadas por volumes arredondados.
+ function cloud(x,y,z,scale){
+  const group=new THREE.Group();const material=new THREE.MeshStandardMaterial({color:0xf5fbff,roughness:1});
+  [[0,0,0,2.1,0.8,1.05],[-1.45,-.12,.05,1.35,.68,.9],[1.35,-.08,.08,1.55,.72,1],[.15,.48,0,1.45,.82,1]].forEach(([px,py,pz,sx,sy,sz])=>{
+   const puff=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),material);puff.position.set(px,py,pz);puff.scale.set(sx,sy,sz);group.add(puff);
+  });
+  group.position.set(x,y,z);group.scale.setScalar(scale);scene.add(group);
+ }
+ cloud(-17,16,-31,1.35);cloud(7,19,-37,1.15);cloud(20,15,-23,1.4);
+ cloud(-22,18,1,1.1);cloud(16,20,8,1.25);cloud(1,17,27,1.3);
+}
 function start(){
- document.querySelector('#lobby').style.display='none';scene=new THREE.Scene();scene.background=new THREE.Color(0x86a6b4);scene.fog=new THREE.Fog(0x86a6b4,28,85);
+ document.querySelector('#lobby').style.display='none';scene=new THREE.Scene();scene.background=new THREE.Color(0x8fc9ed);scene.fog=new THREE.Fog(0x8fc9ed,55,120);
  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);scene.add(camera);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xffffff,0x53616a,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(10,20,8);scene.add(sun);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x53616a,2));const sunlight=new THREE.DirectionalLight(0xffffff,2.2);sunlight.position.set(-8,19,-43);scene.add(sunlight);addSkyDecorations();
  block(0,-.4,0,50,.8,50,0x68756d,'asphalt');
  for(let i=-24;i<=24;i+=8){block(i,2,-24,7,4,1,0x8b8174,'concrete');block(i,2,24,7,4,1,0x8b8174,'concrete');block(-24,2,i,1,4,7,0x8b8174,'concrete');block(24,2,i,1,4,7,0x8b8174,'concrete')}
  obstacleData.forEach(([x,z,w,d],i)=>{block(x,.85,z,w,1.7,d,i%2?0x68747b:0x776b5e,'metal')});
