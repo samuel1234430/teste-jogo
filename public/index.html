@@ -42,7 +42,28 @@ let scene,camera,renderer,player,remote={},socket,id,kills=0,health=100,yaw=0,pi
 let lastMove=0,lastFrameTime=0,ammo=30,reloading=false,weapon='UMP-45',jumpUntil=0,fireHeld=false;
 const score=document.querySelector('#score'),weaponHud=document.querySelector('#weapon');
 const obstacleData=[[-10,-8,3,3],[8,-9,3,3],[-9,9,3,3],[9,8,3,3],[0,-13,5,2],[0,13,5,2],[-14,0,2,5],[14,0,2,5],[-5,2,2,5],[5,-2,2,5],[-15,-15,3,3],[15,15,3,3]];
-function block(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color}));m.position.set(x,y,z);scene.add(m);return m}
+const surfaceTextures=new Map();
+function makeSurfaceTexture(kind,color){
+ const key=kind+':'+color;if(surfaceTextures.has(key))return surfaceTextures.get(key);
+ const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');
+ const base=new THREE.Color(color);const rgb=v=>Math.max(0,Math.min(255,Math.round(v*255)));
+ ctx.fillStyle='rgb('+rgb(base.r)+','+rgb(base.g)+','+rgb(base.b)+')';ctx.fillRect(0,0,256,256);
+ let seed=(color+kind.length*9973)>>>0;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ for(let i=0;i<5200;i++){const v=rand(),a=kind==='metal'?.08:.12,delta=(v-.5)*(kind==='asphalt'?48:kind==='concrete'?38:25);ctx.fillStyle='rgba('+ (delta>0?'235,235,235':'8,10,12') +','+(a*rand())+')';const size=kind==='asphalt'?1+rand()*2:1+rand()*3;ctx.fillRect(rand()*256,rand()*256,size,size)}
+ if(kind==='concrete'||kind==='asphalt'){
+  ctx.strokeStyle=kind==='asphalt'?'rgba(8,9,10,.30)':'rgba(20,24,26,.24)';ctx.lineWidth=1;
+  for(let i=0;i<7;i++){let x=rand()*256,y=rand()*256;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<4;j++){x+=(rand()-.5)*28;y+=rand()*18;ctx.lineTo(x,y)}ctx.stroke()}
+ }else{
+  ctx.strokeStyle='rgba(8,12,15,.24)';ctx.lineWidth=2;for(let y=32;y<256;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke()}
+  for(let x=32;x<256;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,256);ctx.stroke()}
+ }
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;surfaceTextures.set(key,tex);return tex;
+}
+function block(x,y,z,sx,sy,sz,color,surface='concrete'){
+ const texture=makeSurfaceTexture(surface,color);
+ const material=new THREE.MeshStandardMaterial({map:texture,roughness:surface==='metal'?.62:.92,metalness:surface==='metal'?.38:.04});
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);scene.add(m);return m
+}
 function collides(x,z){if(Math.abs(x)>23.5||Math.abs(z)>23.5)return true;return obstacleData.some(([ox,oz,w,d])=>Math.abs(x-ox)<w/2+.45&&Math.abs(z-oz)<d/2+.45)}
 function buildWeapon(){
  const group=new THREE.Group();group.userData.weapon=true;
@@ -86,9 +107,9 @@ function start(){
  document.querySelector('#lobby').style.display='none';scene=new THREE.Scene();scene.background=new THREE.Color(0x86a6b4);scene.fog=new THREE.Fog(0x86a6b4,28,85);
  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);scene.add(camera);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xffffff,0x53616a,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(10,20,8);scene.add(sun);
- block(0,-.4,0,50,.8,50,0x68756d);
- for(let i=-24;i<=24;i+=8){block(i,2,-24,7,4,1,0x8b8174);block(i,2,24,7,4,1,0x8b8174);block(-24,2,i,1,4,7,0x8b8174);block(24,2,i,1,4,7,0x8b8174)}
- obstacleData.forEach(([x,z,w,d],i)=>{block(x,.85,z,w,1.7,d,i%2?0x68747b:0x776b5e)});
+ block(0,-.4,0,50,.8,50,0x68756d,'asphalt');
+ for(let i=-24;i<=24;i+=8){block(i,2,-24,7,4,1,0x8b8174,'concrete');block(i,2,24,7,4,1,0x8b8174,'concrete');block(-24,2,i,1,4,7,0x8b8174,'concrete');block(24,2,i,1,4,7,0x8b8174,'concrete')}
+ obstacleData.forEach(([x,z,w,d],i)=>{block(x,.85,z,w,1.7,d,i%2?0x68747b:0x776b5e,'metal')});
  player=block(0,1,0,.65,2,.65,0x2476d2);player.visible=false;camera.position.set(0,1.65,0);buildWeapon();
  socket=io();socket.on('connect',()=>{score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
  socket.on('welcome',d=>{id=d.id;if(d.self){player.position.set(d.self.x,1,d.self.z)}d.players.forEach(addRemote);score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
