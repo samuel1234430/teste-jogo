@@ -2232,15 +2232,42 @@
       boltPiece.position.set(0, 0.026, -0.05);
       boltGroup.add(boltPiece);
 
-      const rightForearm = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, 0.32), gloveMat);
-      rightForearm.position.set(0.04, -0.12, 0.12);
-      rightForearm.rotation.set(-0.25, -0.15, 0);
+      // Braços em primeira pessoa, inspirados na referência: mangas cinza,
+      // punhos claros e mãos com luvas marrons apoiadas no rifle.
+      const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x454b55, roughness: 0.88, metalness: 0.04 });
+      const cuffMat = new THREE.MeshStandardMaterial({ color: 0xcbd0d6, roughness: 0.82 });
+      const handMat = new THREE.MeshStandardMaterial({ color: 0x9b603e, roughness: 0.78 });
+      const gloveDetailMat = new THREE.MeshStandardMaterial({ color: 0x593b2b, roughness: 0.9 });
 
-      const leftForearm = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.082, 0.34), gloveMat);
-      leftForearm.position.set(-0.14, -0.11, -0.16);
-      leftForearm.rotation.set(-0.2, 0.52, -0.2);
+      const rightArmGroup = new THREE.Group();
+      rightArmGroup.position.set(0.30, -0.30, 0.28);
+      rightArmGroup.rotation.set(-0.16, -0.12, -0.20);
+      const rightSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.19, 0.52), sleeveMat);
+      rightSleeve.position.set(0.025, -0.015, 0.22);
+      const rightCuff = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.195, 0.10), cuffMat);
+      rightCuff.position.set(0.025, -0.015, -0.065);
+      const rightHand = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.19), handMat);
+      rightHand.position.set(-0.005, 0.015, -0.17);
+      const rightGloveDetail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 0.08), gloveDetailMat);
+      rightGloveDetail.position.set(-0.005, -0.055, -0.18);
+      rightArmGroup.add(rightSleeve, rightCuff, rightHand, rightGloveDetail);
 
-      weaponBodyGroup.add(rightForearm, leftForearm);
+      const leftArmGroup = new THREE.Group();
+      leftArmGroup.position.set(-0.31, -0.24, 0.12);
+      leftArmGroup.rotation.set(-0.10, 0.20, 0.34);
+      const leftSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.48), sleeveMat);
+      leftSleeve.position.set(-0.015, -0.005, 0.20);
+      const leftCuff = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.19, 0.09), cuffMat);
+      leftCuff.position.set(-0.015, -0.005, -0.055);
+      const leftHand = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.12, 0.18), handMat);
+      leftHand.position.set(0.015, 0.015, -0.15);
+      const leftGloveDetail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.075), gloveDetailMat);
+      leftGloveDetail.position.set(0.015, -0.05, -0.16);
+      leftArmGroup.add(leftSleeve, leftCuff, leftHand, leftGloveDetail);
+
+      weaponBodyGroup.add(rightArmGroup, leftArmGroup);
+      rightArmGroup.traverse(obj => { if (obj.isMesh) obj.castShadow = true; });
+      leftArmGroup.traverse(obj => { if (obj.isMesh) obj.castShadow = true; });
       applyTexturesToGroup(weaponBodyGroup);
 
       muzzleFlashLight.position.set(0, 0.022, -0.22 - barrelLen);
