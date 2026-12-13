@@ -159,6 +159,7 @@ io.on('connection', socket => {
       const spawn = findSpawn(target.id);
       target.x = spawn.x;
       target.z = spawn.z;
+      target.y = 0;
       io.emit('respawned', publicPlayer(target));
       sendStats(p);
     }
