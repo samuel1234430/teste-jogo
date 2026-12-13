@@ -1825,6 +1825,37 @@
     addVoxel(legLMesh, voxelBlack, [0.35, 0.18, 0.40], [0, 0.36, 0.015]);
     addVoxel(legLMesh, voxelBlack, [0.38, 0.16, 0.48], [0, -0.48, 0.06]);
 
+    // Pose de combate: braços avançados para apoiar o rifle no peito.
+    armRGroup.rotation.x = -0.82;
+    armLGroup.rotation.x = -0.92;
+
+    // Rifle azul inspirado na referência enviada, preso às mãos do operador do lobby.
+    const heroGun = new THREE.Group();
+    heroGun.position.set(0.02, 1.48, 0.48);
+    heroGun.rotation.y = 0.08;
+    const gunLightBlue = new THREE.MeshStandardMaterial({ color: 0x75cce3, roughness: 0.42, metalness: 0.35 });
+    const gunMidBlue = new THREE.MeshStandardMaterial({ color: 0x329bb5, roughness: 0.48, metalness: 0.42 });
+    const gunDarkBlue = new THREE.MeshStandardMaterial({ color: 0x14566b, roughness: 0.58, metalness: 0.32 });
+    const gunGripMat = new THREE.MeshStandardMaterial({ color: 0x174e61, roughness: 0.78, metalness: 0.12 });
+    // Corpo principal e tampa superior.
+    addVoxel(heroGun, gunMidBlue, [0.17, 0.16, 0.72], [0, 0, 0]);
+    addVoxel(heroGun, gunLightBlue, [0.19, 0.045, 0.62], [0, 0.105, -0.015]);
+    addVoxel(heroGun, gunDarkBlue, [0.205, 0.035, 0.36], [0, 0.145, -0.02]);
+    // Cano frontal, mira e ponta.
+    const heroGunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.032, 0.38, 8), gunDarkBlue);
+    heroGunBarrel.rotation.x = Math.PI / 2;
+    heroGunBarrel.position.set(0, 0.015, 0.53);
+    heroGun.add(heroGunBarrel);
+    addVoxel(heroGun, gunLightBlue, [0.11, 0.08, 0.12], [0, 0.02, 0.77]);
+    addVoxel(heroGun, gunDarkBlue, [0.07, 0.045, 0.20], [0, 0.13, 0.05]);
+    // Carregador e empunhadura.
+    addVoxel(heroGun, gunMidBlue, [0.12, 0.27, 0.16], [0, -0.20, -0.08]);
+    addVoxel(heroGun, gunGripMat, [0.12, 0.25, 0.13], [0.02, -0.19, 0.20]);
+    // Coronhas traseiras com recorte visual.
+    addVoxel(heroGun, gunDarkBlue, [0.18, 0.13, 0.28], [0, -0.015, -0.48]);
+    addVoxel(heroGun, gunLightBlue, [0.13, 0.08, 0.18], [0, -0.02, -0.65]);
+    heroGroup.add(heroGun);
+
     heroGroup.add(armRGroup, armLGroup, legRMesh, legLMesh);
 
     function applySkinToHero(skinId) {
