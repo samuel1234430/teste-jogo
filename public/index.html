@@ -1601,53 +1601,74 @@
     heroGroup.visible = false;
     lobbyStageGroup.add(heroGroup);
 
-    const heroArmorMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45, metalness: 0.35 });
-    const heroAccentMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.55 });
-    const heroPantsMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.75, metalness: 0.15 });
-    const heroVisorMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.9, emissive: 0x0ea5e9, emissiveIntensity: 0.35 });
+    // Personagem voxel 3D baseado no boneco enviado: boné vermelho, cabelo branco,
+    // olhos vermelhos, camiseta preta estampada e calça preta/branca.
+    const heroArmorMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.88 });
+    const heroAccentMat = new THREE.MeshStandardMaterial({ color: 0xf1c7c9, roughness: 0.9 });
+    const heroPantsMat = new THREE.MeshStandardMaterial({ color: 0xf1f2f4, roughness: 0.9 });
+    const heroVisorMat = new THREE.MeshStandardMaterial({ color: 0xe11d2e, roughness: 0.35, emissive: 0x8b101b, emissiveIntensity: 0.12 });
+    const voxelWhite = new THREE.MeshStandardMaterial({ color: 0xf2f0e9, roughness: 0.92 });
+    const voxelHair = new THREE.MeshStandardMaterial({ color: 0xd9d6ce, roughness: 1 });
+    const voxelRed = new THREE.MeshStandardMaterial({ color: 0x9f1718, roughness: 0.82 });
+    const voxelBlack = new THREE.MeshStandardMaterial({ color: 0x101114, roughness: 0.95 });
+    const voxelPink = new THREE.MeshStandardMaterial({ color: 0xb98b8b, roughness: 0.95 });
+    const voxelDark = new THREE.MeshStandardMaterial({ color: 0x282326, roughness: 1 });
+
+    function addVoxel(parent, material, size, position, castShadow = true) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material);
+      mesh.position.set(position[0], position[1], position[2]);
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
 
     const heroTorso = new THREE.Group();
-    heroTorso.position.set(0, 1.55, 0);
-    const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.92, 0.46), heroArmorMat);
-    chestMesh.castShadow = true;
-    const chestTrim = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.22, 0.5), heroAccentMat);
-    chestTrim.position.y = 0.22;
-    const beltMesh = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.18, 0.52), heroAccentMat);
-    beltMesh.position.y = -0.42;
-    heroTorso.add(chestMesh, chestTrim, beltMesh);
+    heroTorso.position.set(0, 1.52, 0);
+    // Camiseta preta e estampa frontal em blocos pixelados.
+    addVoxel(heroTorso, voxelBlack, [0.86, 0.92, 0.48], [0, 0, 0]);
+    addVoxel(heroTorso, voxelDark, [0.38, 0.46, 0.035], [0, -0.02, 0.258], false);
+    addVoxel(heroTorso, voxelPink, [0.25, 0.30, 0.04], [0.02, -0.03, 0.282], false);
+    addVoxel(heroTorso, voxelWhite, [0.10, 0.18, 0.045], [-0.12, -0.24, 0.29], false);
+    addVoxel(heroTorso, voxelDark, [0.12, 0.12, 0.045], [0.14, 0.15, 0.29], false);
     heroGroup.add(heroTorso);
 
     const heroHeadGroup = new THREE.Group();
     heroHeadGroup.position.set(0, 2.42, 0);
-    const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.62, 0.58), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.65 }));
-    headMesh.castShadow = true;
-    const helmetMesh = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.34, 0.64), heroArmorMat);
-    helmetMesh.position.y = 0.22;
-    const visorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.16, 0.12), heroVisorMat);
-    visorMesh.position.set(0, 0.14, 0.31);
-    heroHeadGroup.add(headMesh, helmetMesh, visorMesh);
+    // Cabeça clara, cabelo branco lateral e rosto voltado para a câmera (+Z).
+    addVoxel(heroHeadGroup, voxelWhite, [0.66, 0.64, 0.60], [0, 0, 0]);
+    addVoxel(heroHeadGroup, voxelHair, [0.16, 0.42, 0.62], [-0.40, -0.05, 0], false);
+    addVoxel(heroHeadGroup, voxelHair, [0.16, 0.42, 0.62], [0.40, -0.05, 0], false);
+    addVoxel(heroHeadGroup, voxelHair, [0.62, 0.16, 0.58], [0, 0.26, -0.02], false);
+    // Boné vermelho com aba frontal.
+    addVoxel(heroHeadGroup, voxelRed, [0.72, 0.22, 0.68], [0, 0.40, -0.01]);
+    addVoxel(heroHeadGroup, voxelRed, [0.76, 0.10, 0.34], [0, 0.30, 0.27]);
+    // Olhos vermelhos quadrados.
+    addVoxel(heroHeadGroup, heroVisorMat, [0.095, 0.14, 0.045], [-0.16, -0.08, 0.315], false);
+    addVoxel(heroHeadGroup, heroVisorMat, [0.095, 0.14, 0.045], [0.16, -0.08, 0.315], false);
+    addVoxel(heroHeadGroup, voxelDark, [0.16, 0.055, 0.035], [0, -0.25, 0.315], false);
     heroGroup.add(heroHeadGroup);
 
     const armRGroup = new THREE.Group();
-    armRGroup.position.set(0.56, 1.88, 0);
-    const armRMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.78, 12), heroArmorMat);
-    armRMesh.position.y = -0.34;
-    armRMesh.castShadow = true;
-    armRGroup.add(armRMesh);
-
+    armRGroup.position.set(0.55, 1.83, 0);
+    addVoxel(armRGroup, voxelBlack, [0.30, 0.68, 0.34], [0, -0.30, 0]);
+    addVoxel(armRGroup, voxelWhite, [0.30, 0.28, 0.34], [0, -0.78, 0]);
     const armLGroup = new THREE.Group();
-    armLGroup.position.set(-0.56, 1.88, 0);
-    const armLMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.78, 12), heroArmorMat);
-    armLMesh.position.y = -0.34;
-    armLMesh.castShadow = true;
-    armLGroup.add(armLMesh);
+    armLGroup.position.set(-0.55, 1.83, 0);
+    addVoxel(armLGroup, voxelBlack, [0.30, 0.68, 0.34], [0, -0.30, 0]);
+    addVoxel(armLGroup, voxelWhite, [0.30, 0.28, 0.34], [0, -0.78, 0]);
 
-    const legRMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.92, 12), heroPantsMat);
-    legRMesh.position.set(0.22, 0.46, 0);
-    legRMesh.castShadow = true;
-    const legLMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.92, 12), heroPantsMat);
-    legLMesh.position.set(-0.22, 0.46, 0);
-    legLMesh.castShadow = true;
+    // Calça em blocos com pernas claras e faixas pretas.
+    const legRMesh = new THREE.Group();
+    legRMesh.position.set(0.23, 0.46, 0);
+    addVoxel(legRMesh, voxelWhite, [0.34, 0.92, 0.38], [0, 0, 0]);
+    addVoxel(legRMesh, voxelBlack, [0.35, 0.18, 0.40], [0, 0.36, 0.015]);
+    addVoxel(legRMesh, voxelBlack, [0.38, 0.16, 0.48], [0, -0.48, 0.06]);
+    const legLMesh = new THREE.Group();
+    legLMesh.position.set(-0.23, 0.46, 0);
+    addVoxel(legLMesh, voxelWhite, [0.34, 0.92, 0.38], [0, 0, 0]);
+    addVoxel(legLMesh, voxelBlack, [0.35, 0.18, 0.40], [0, 0.36, 0.015]);
+    addVoxel(legLMesh, voxelBlack, [0.38, 0.16, 0.48], [0, -0.48, 0.06]);
 
     heroGroup.add(armRGroup, armLGroup, legRMesh, legLMesh);
 
