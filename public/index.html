@@ -1614,6 +1614,7 @@
     const heroPantsMat = new THREE.MeshStandardMaterial({ color: 0xf1f2f4, roughness: 0.9 });
     const heroVisorMat = new THREE.MeshStandardMaterial({ color: 0xe11d2e, roughness: 0.35, emissive: 0x8b101b, emissiveIntensity: 0.12 });
     const voxelWhite = new THREE.MeshStandardMaterial({ color: 0xf2f0e9, roughness: 0.92 });
+    const voxelPants = new THREE.MeshStandardMaterial({ color: 0xf1f2f4, roughness: 0.92 });
     const voxelHair = new THREE.MeshStandardMaterial({ color: 0xd9d6ce, roughness: 1 });
     const voxelRed = new THREE.MeshStandardMaterial({ color: 0x9f1718, roughness: 0.82 });
     const voxelBlack = new THREE.MeshStandardMaterial({ color: 0x101114, roughness: 0.95 });
@@ -1667,12 +1668,12 @@
     // Calça em blocos com pernas claras e faixas pretas.
     const legRMesh = new THREE.Group();
     legRMesh.position.set(0.23, 0.46, 0);
-    addVoxel(legRMesh, voxelWhite, [0.34, 0.92, 0.38], [0, 0, 0]);
+    addVoxel(legRMesh, voxelPants, [0.34, 0.92, 0.38], [0, 0, 0]);
     addVoxel(legRMesh, voxelBlack, [0.35, 0.18, 0.40], [0, 0.36, 0.015]);
     addVoxel(legRMesh, voxelBlack, [0.38, 0.16, 0.48], [0, -0.48, 0.06]);
     const legLMesh = new THREE.Group();
     legLMesh.position.set(-0.23, 0.46, 0);
-    addVoxel(legLMesh, voxelWhite, [0.34, 0.92, 0.38], [0, 0, 0]);
+    addVoxel(legLMesh, voxelPants, [0.34, 0.92, 0.38], [0, 0, 0]);
     addVoxel(legLMesh, voxelBlack, [0.35, 0.18, 0.40], [0, 0.36, 0.015]);
     addVoxel(legLMesh, voxelBlack, [0.38, 0.16, 0.48], [0, -0.48, 0.06]);
 
@@ -1691,6 +1692,7 @@
       voxelRed.color.setHex(sk.hatColor ?? sk.armorColor);
       voxelHair.color.setHex(sk.hairColor ?? 0xd9d6ce);
       voxelWhite.color.setHex(sk.skinColor ?? 0xf2f0e9);
+      voxelPants.color.setHex(sk.pantsColor ?? 0xf1f2f4);
       auraRing.material.color.setHex(sk.accentColor);
       heroGroup.visible = true;
       renderSkinDock();
