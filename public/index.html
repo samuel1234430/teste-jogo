@@ -735,6 +735,18 @@
       height: 34px;
     }
 
+    #crosshair.on-target .ch-line {
+      background: #fb4242;
+      box-shadow: 0 0 5px rgba(0,0,0,0.95), 0 0 7px rgba(239,68,68,0.95);
+    }
+    #crosshair.on-target .ch-dot {
+      background: #ff2525;
+      box-shadow: 0 0 8px #ef4444;
+    }
+    #crosshair.on-target {
+      filter: drop-shadow(0 0 3px rgba(239,68,68,0.75));
+    }
+
     #crosshair.aiming .ch-line {
       background: #ffffff;
       box-shadow: 0 0 5px rgba(0,0,0,0.95), 0 0 3px #38bdf8;
@@ -3934,6 +3946,44 @@
       mFire.addEventListener('touchend', () => { mouseDown = false; });
     }
 
+    // Retículo estilo battle royale: fica vermelho quando há um bot sob a mira
+    // e nenhuma parede bloqueia a linha de visão.
+    function updateAimIndicator() {
+      const ch = document.getElementById('crosshair');
+      if (!ch || mode !== 'FPS' || !player.alive) {
+        if (ch) ch.classList.remove('on-target');
+        return;
+      }
+
+      aimRaycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      let nearestBotDistance = Infinity;
+      for (const bot of bots) {
+        if (!bot.alive || !bot.root.visible) continue;
+        const hits = aimRaycaster.intersectObject(bot.root, true);
+        if (hits.length && hits[0].distance < nearestBotDistance) {
+          nearestBotDistance = hits[0].distance;
+        }
+      }
+
+      if (!Number.isFinite(nearestBotDistance)) {
+        ch.classList.remove('on-target');
+        return;
+      }
+
+      const wallBox = new THREE.Box3();
+      let nearestWallDistance = Infinity;
+      for (const c of colliders) {
+        wallBox.min.set(c.minX, c.minY, c.minZ);
+        wallBox.max.set(c.maxX, c.maxY, c.maxZ);
+        const point = aimRaycaster.ray.intersectBox(wallBox, new THREE.Vector3());
+        if (point) nearestWallDistance = Math.min(nearestWallDistance, camera.position.distanceTo(point));
+      }
+      ch.classList.toggle('on-target', nearestBotDistance < nearestWallDistance - 0.08);
+    }
+
+    const aimRaycaster = new THREE.Raycaster();
+    aimRaycaster.far = 140;
+
     // ==================== ANIMATION LOOP ====================
     let lastFrameTime = performance.now();
     let lastMobileRenderTime = 0;
@@ -3966,6 +4016,7 @@
       } else if (mode === 'FPS') {
         updatePlayer(dt);
         updateBots(dt);
+        updateAimIndicator();
         mpManager.syncRemoteMeshes();
         drawRadar();
       }
