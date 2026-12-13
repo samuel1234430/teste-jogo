@@ -324,6 +324,25 @@
       background: #ffffff;
     }
 
+    .btn-play-mp {
+      width: 100%;
+      padding: 9px 12px;
+      margin: 0 0 7px;
+      border: 1px solid #38bdf8;
+      border-radius: 4px;
+      background: linear-gradient(110deg, #075985, #0891b2);
+      color: #ecfeff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(8,145,178,.28);
+    }
+    .btn-play-mp:hover { background: linear-gradient(110deg, #0369a1, #06b6d4); }
+    .btn-play-mp:disabled { opacity: .65; cursor: wait; }
+
     .btn-play-main {
       width: 100%;
       padding: 12px 16px;
@@ -1052,7 +1071,8 @@
 
       <button id="btn-change-map" class="btn-change">CHANGE</button>
       <button id="btn-squad-mode" class="btn-squad">DUO - FILL</button>
-      <button id="btn-play-lobby" class="btn-play-main">PLAY</button>
+      <button id="btn-play-multiplayer" class="btn-play-mp">🌐 JOGAR MULTIPLAYER</button>
+      <button id="btn-play-lobby" class="btn-play-main">JOGAR SOLO</button>
     </aside>
 
     <div id="skin-quick-dock" title="Trocar Skin do Personagem"></div>
@@ -2328,12 +2348,25 @@
       }
     }
 
+    let pendingMultiplayerStart = false;
     const mpManager = new MultiplayerSyncManager();
 
     // Conexão multiplayer real com o servidor Socket.IO do NEX STRIKE.
     const nexSocket = typeof window.io === 'function' ? window.io({ autoConnect: false, transports: ['websocket', 'polling'] }) : null;
     if (nexSocket) {
-      nexSocket.on('connect', () => { mpManager.connected = true; mpManager.clientId = nexSocket.id; multiplayerEnabled = true; mpManager.updateUI(); showLobbyToast('Conectado ao servidor NEX STRIKE!'); });
+      nexSocket.on('connect', () => {
+        mpManager.connected = true;
+        mpManager.clientId = nexSocket.id;
+        multiplayerEnabled = true;
+        mpManager.updateUI();
+        showLobbyToast('Conectado ao servidor NEX STRIKE!');
+        if (pendingMultiplayerStart) {
+          pendingMultiplayerStart = false;
+          const mpButton = document.getElementById('btn-play-multiplayer');
+          if (mpButton) { mpButton.disabled = false; mpButton.textContent = '🌐 JOGAR MULTIPLAYER'; }
+          enterFpsMode();
+        }
+      });
       nexSocket.on('welcome', data => {
         if (data && data.self) { player.pos.set(data.self.x || 0, data.self.y || 0, data.self.z || 0); player.yaw = data.self.yaw || 0; }
         (data && data.players || []).forEach(p => { mpManager.handleMessage({ type:'state', senderId:p.id, room:roomCode, name:'Operador_'+String(p.id).slice(-4), x:p.x||0, y:p.y||0, z:p.z||0, yaw:p.yaw||0, alive:true, kills:p.kills||0 }); });
@@ -2346,7 +2379,15 @@
       nexSocket.on('hit', hit => { if(hit && hit.shooterId===nexSocket.id) showHitmarker(false); if(hit && hit.targetId===nexSocket.id) { const f=document.getElementById('damage-flash'); if(f) { f.style.opacity='1'; setTimeout(()=>f.style.opacity='0',130); } } });
       nexSocket.on('respawned', p => { if(p && p.id===nexSocket.id) { player.pos.set(p.x,p.y||0,p.z); player.hp=100; player.alive=true; updateHudVitals(); } else syncServerPlayer(p); });
       nexSocket.on('disconnect', () => { mpManager.connected=false; multiplayerEnabled=false; mpManager.updateUI(); showLobbyToast('Conexão multiplayer perdida.'); });
-      nexSocket.on('connect_error', () => { mpManager.connected=false; multiplayerEnabled=false; mpManager.updateUI(); showLobbyToast('Falha ao conectar ao servidor. Bots continuam disponíveis.'); });
+      nexSocket.on('connect_error', () => {
+        mpManager.connected = false;
+        multiplayerEnabled = false;
+        pendingMultiplayerStart = false;
+        const mpButton = document.getElementById('btn-play-multiplayer');
+        if (mpButton) { mpButton.disabled = false; mpButton.textContent = '🌐 JOGAR MULTIPLAYER'; }
+        mpManager.updateUI();
+        showLobbyToast('Não foi possível conectar ao servidor. Tente novamente.');
+      });
       const oldConnect=mpManager.connect.bind(mpManager); mpManager.connect=code => { oldConnect(code); if(!nexSocket.connected) nexSocket.connect(); };
       const oldDisconnect=mpManager.disconnect.bind(mpManager); mpManager.disconnect=() => { oldDisconnect(); nexSocket.disconnect(); mpManager.connected=false; };
       const oldBroadcast=mpManager.broadcastState.bind(mpManager); mpManager.broadcastState=() => { oldBroadcast(); if(nexSocket.connected && player) nexSocket.emit('move',{x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:player.yaw}); };
@@ -3216,6 +3257,30 @@
 
     const btnPlay = document.getElementById('btn-play-lobby');
     if (btnPlay) btnPlay.addEventListener('click', enterFpsMode);
+
+    const btnPlayMultiplayer = document.getElementById('btn-play-multiplayer');
+    if (btnPlayMultiplayer) {
+      btnPlayMultiplayer.addEventListener('click', () => {
+        if (pendingMultiplayerStart) return;
+        if (!nexSocket) {
+          showLobbyToast('Servidor multiplayer indisponível neste momento.');
+          return;
+        }
+        if (nexSocket.connected) {
+          multiplayerEnabled = true;
+          mpManager.connected = true;
+          mpManager.updateUI();
+          enterFpsMode();
+          return;
+        }
+        const roomInput = document.getElementById('mp-room-input');
+        const room = roomInput ? roomInput.value : 'SALA-01';
+        pendingMultiplayerStart = true;
+        btnPlayMultiplayer.disabled = true;
+        btnPlayMultiplayer.textContent = 'CONECTANDO...';
+        mpManager.connect(room);
+      });
+    }
 
     const hudLobbyBtn = document.getElementById('hud-lobby-btn');
     if (hudLobbyBtn) hudLobbyBtn.addEventListener('click', exitToLobby);
