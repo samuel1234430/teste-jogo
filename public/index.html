@@ -1628,8 +1628,8 @@
           if (!material || !(material.isMeshStandardMaterial || material.isMeshPhysicalMaterial)) return;
           if (!material.map) {
             const metalLike = material.metalness > 0.42;
-            const brickLike = material.roughness > 0.92 && material.metalness < 0.08;
-            material.map = metalLike ? surfaceTextures.metal : (brickLike ? surfaceTextures.ground : surfaceTextures.ground);
+            const brickLike = material.bumpMap === brickBumpTex;
+            material.map = metalLike ? surfaceTextures.metal : (brickLike ? surfaceTextures.brick : surfaceTextures.ground);
             material.needsUpdate = true;
           }
         });
