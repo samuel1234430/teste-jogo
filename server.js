@@ -18,6 +18,28 @@ const SHOT_COOLDOWN_MS = 250;
 const SHOT_RANGE = 26;
 const SHOT_HALF_WIDTH = 0.72;
 
+// Pontos de entrada distribuídos pelo mapa para evitar jogadores empilhados.
+const SPAWN_POINTS = [
+  [-20, -20], [20, -20], [-20, 20], [20, 20],
+  [0, -20], [20, 0], [0, 20], [-20, 0]
+];
+
+function findSpawn(excludeId) {
+  let best = SPAWN_POINTS[0];
+  let bestDistance = -1;
+  for (const point of SPAWN_POINTS) {
+    const [x, z] = point;
+    const nearest = [...players.values()]
+      .filter(other => other.id !== excludeId)
+      .reduce((min, other) => Math.min(min, Math.hypot(other.x - x, other.z - z)), Infinity);
+    if (nearest > bestDistance) {
+      best = point;
+      bestDistance = nearest;
+    }
+  }
+  return { x: best[0], z: best[1] };
+}
+
 // Retângulos compartilhados com o cliente: x, z, largura, profundidade.
 const obstacles = [
   [-10, -8, 3, 3], [8, -9, 3, 3], [-9, 9, 3, 3], [9, 8, 3, 3],
@@ -56,10 +78,11 @@ function sendStats(p) {
 }
 
 io.on('connection', socket => {
+  const spawn = findSpawn(socket.id);
   const p = {
     id: socket.id,
-    x: 0,
-    z: 0,
+    x: spawn.x,
+    z: spawn.z,
     yaw: 0,
     health: 100,
     kills: 0,
@@ -127,8 +150,9 @@ io.on('connection', socket => {
     if (target.health <= 0) {
       p.kills += 1;
       target.health = 100;
-      target.x = 0;
-      target.z = 0;
+      const spawn = findSpawn(target.id);
+      target.x = spawn.x;
+      target.z = spawn.z;
       io.emit('respawned', publicPlayer(target));
       sendStats(p);
     }
