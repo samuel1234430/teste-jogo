@@ -39,7 +39,7 @@ h1{font-size:clamp(34px,7vw,52px);margin:0;color:#68f0bd}button{padding:13px 20p
 <script src="/socket.io/socket.io.js"></script>
 <script>
 let scene,camera,renderer,player,remote={},socket,id,kills=0,health=100,yaw=0,pitch=0,keys={};
-let lastMove=0,ammo=30,reloading=false,weapon='UMP-45',jumpUntil=0,fireHeld=false;
+let lastMove=0,lastFrameTime=0,ammo=30,reloading=false,weapon='UMP-45',jumpUntil=0,fireHeld=false;
 const score=document.querySelector('#score'),weaponHud=document.querySelector('#weapon');
 const obstacleData=[[-10,-8,3,3],[8,-9,3,3],[-9,9,3,3],[9,8,3,3],[0,-13,5,2],[0,13,5,2],[-14,0,2,5],[14,0,2,5],[-5,2,2,5],[5,-2,2,5],[-15,-15,3,3],[15,15,3,3]];
 function block(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color}));m.position.set(x,y,z);scene.add(m);return m}
@@ -56,7 +56,7 @@ function start(){
  socket=io();socket.on('connect',()=>{score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
  socket.on('welcome',d=>{id=d.id;if(d.self){player.position.set(d.self.x,1,d.self.z)}d.players.forEach(addRemote);score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
  socket.on('joined',addRemote);
- socket.on('moved',p=>{if(p.id!==id&&remote[p.id])remote[p.id].position.set(p.x,1,p.z);else if(p.id===id){player.position.x=p.x;player.position.z=p.z}});
+ socket.on('moved',p=>{if(p.id!==id&&remote[p.id])remote[p.id].position.set(p.x,1,p.z)});
  socket.on('left',rid=>{if(remote[rid]){scene.remove(remote[rid]);delete remote[rid]}});
  socket.on('stats',d=>{health=d.health;kills=d.kills;score.textContent='Vida: '+health+' · Eliminações: '+kills});
  socket.on('respawned',p=>{if(p.id===id){player.position.set(p.x,1,p.z)}else if(remote[p.id]){remote[p.id].position.set(p.x,1,p.z)}});
@@ -69,8 +69,9 @@ function shoot(){if(!socket?.connected||reloading)return;if(ammo<=0){reload();re
 function switchWeapon(which){weapon=which===1?'UMP-45':'M4 Carbine';ammo=which===1?30:30;weaponHud.textContent=weapon+' · '+ammo+'/30';if(camera){const old=camera.children.find(o=>o.userData.weapon);if(old)camera.remove(old);buildWeapon();camera.children[camera.children.length-1].userData.weapon=true}}
 function animate(){
  requestAnimationFrame(animate);if(!player)return;
+ const now=performance.now();const deltaSeconds=lastFrameTime?Math.min((now-lastFrameTime)/1000,.05):1/60;lastFrameTime=now;
  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
- const speed=keys.ShiftLeft?.19:.13,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed;
+ const speed=(keys.ShiftLeft?11.4:7.8)*deltaSeconds,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed;
  const nx=player.position.x+dx,nz=player.position.z+dz;if(!collides(nx,player.position.z))player.position.x=nx;if(!collides(player.position.x,nz))player.position.z=nz;
  const moving=f!==0||s!==0;const bob=moving?Math.sin(performance.now()*.012)*.035:0;const jump=performance.now()<jumpUntil?Math.sin((jumpUntil-performance.now())/380*Math.PI)*.45:0;
  camera.position.set(player.position.x,1.65+bob+jump,player.position.z);camera.rotation.set(pitch,yaw,0,'YXZ');
