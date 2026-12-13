@@ -44,7 +44,7 @@ const score=document.querySelector('#score'),weaponHud=document.querySelector('#
 const obstacleData=[[-10,-8,3,3],[8,-9,3,3],[-9,9,3,3],[9,8,3,3],[0,-13,5,2],[0,13,5,2],[-14,0,2,5],[14,0,2,5],[-5,2,2,5],[5,-2,2,5],[-15,-15,3,3],[15,15,3,3]];
 function block(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color}));m.position.set(x,y,z);scene.add(m);return m}
 function collides(x,z){if(Math.abs(x)>23.5||Math.abs(z)>23.5)return true;return obstacleData.some(([ox,oz,w,d])=>Math.abs(x-ox)<w/2+.45&&Math.abs(z-oz)<d/2+.45)}
-function buildWeapon(){const group=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,.55),new THREE.MeshStandardMaterial({color:weapon==='UMP-45'?0x25333b:0x30383a,metalness:.7,roughness:.35}));body.position.set(.28,-.22,-.48);group.add(body);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.32,8),new THREE.MeshStandardMaterial({color:0x111820,metalness:.8}));barrel.rotation.x=Math.PI/2;barrel.position.set(.28,-.19,-.86);group.add(barrel);const grip=new THREE.Mesh(new THREE.BoxGeometry(.09,.22,.12),new THREE.MeshStandardMaterial({color:0x171b1d}));grip.position.set(.28,-.36,-.42);group.add(grip);camera.add(group)}
+function buildWeapon(){const group=new THREE.Group();group.userData.weapon=true;const body=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,.55),new THREE.MeshStandardMaterial({color:weapon==='UMP-45'?0x25333b:0x30383a,metalness:.7,roughness:.35}));body.position.set(.28,-.22,-.48);group.add(body);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.32,8),new THREE.MeshStandardMaterial({color:0x111820,metalness:.8}));barrel.rotation.x=Math.PI/2;barrel.position.set(.28,-.19,-.86);group.add(barrel);const grip=new THREE.Mesh(new THREE.BoxGeometry(.09,.22,.12),new THREE.MeshStandardMaterial({color:0x171b1d}));grip.position.set(.28,-.36,-.42);group.add(grip);camera.add(group)}
 function start(){
  document.querySelector('#lobby').style.display='none';scene=new THREE.Scene();scene.background=new THREE.Color(0x86a6b4);scene.fog=new THREE.Fog(0x86a6b4,28,85);
  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
@@ -54,7 +54,7 @@ function start(){
  obstacleData.forEach(([x,z,w,d],i)=>{block(x,.85,z,w,1.7,d,i%2?0x68747b:0x776b5e)});
  player=block(0,1,0,.65,2,.65,0x2476d2);camera.position.set(0,1.65,0);buildWeapon();
  socket=io();socket.on('connect',()=>{score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
- socket.on('welcome',d=>{id=d.id;d.players.forEach(addRemote);score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
+ socket.on('welcome',d=>{id=d.id;if(d.self){player.position.set(d.self.x,1,d.self.z)}d.players.forEach(addRemote);score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
  socket.on('joined',addRemote);
  socket.on('moved',p=>{if(p.id!==id&&remote[p.id])remote[p.id].position.set(p.x,1,p.z);else if(p.id===id){player.position.x=p.x;player.position.z=p.z}});
  socket.on('left',rid=>{if(remote[rid]){scene.remove(remote[rid]);delete remote[rid]}});
