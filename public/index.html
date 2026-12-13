@@ -52,7 +52,7 @@ function start(){
  block(0,-.4,0,50,.8,50,0x68756d);
  for(let i=-24;i<=24;i+=8){block(i,2,-24,7,4,1,0x8b8174);block(i,2,24,7,4,1,0x8b8174);block(-24,2,i,1,4,7,0x8b8174);block(24,2,i,1,4,7,0x8b8174)}
  obstacleData.forEach(([x,z,w,d],i)=>{block(x,.85,z,w,1.7,d,i%2?0x68747b:0x776b5e)});
- player=block(0,1,0,.65,2,.65,0x2476d2);camera.position.set(0,1.65,0);buildWeapon();
+ player=block(0,1,0,.65,2,.65,0x2476d2);player.visible=false;camera.position.set(0,1.65,0);buildWeapon();
  socket=io();socket.on('connect',()=>{score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
  socket.on('welcome',d=>{id=d.id;if(d.self){player.position.set(d.self.x,1,d.self.z)}d.players.forEach(addRemote);score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
  socket.on('joined',addRemote);
