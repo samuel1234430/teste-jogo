@@ -48,12 +48,24 @@ const obstacles = [
   [-5, 2, 2, 5], [5, -2, 2, 5], [-15, -15, 3, 3], [15, 15, 3, 3]
 ];
 
-function blocked(x, z) {
+
+// Geometria estática alinhada ao mapa do cliente para manter o servidor autoritativo.
+const buildings = [
+  [-33, -32, 12, 10], [33, -32, 12, 10], [-33, 32, 12, 10],
+  [33, 32, 12, 10], [0, -39, 16, 9]
+];
+const decorativeTowers = [[-20, -36], [20, -36], [-20, 36], [20, 36]];
+const climbTowers = [[-24, 0], [24, 0], [0, 25]];
+
+function blocked(x, z, elevation = 0) {
   if (Math.abs(x) > WORLD_LIMIT - PLAYER_RADIUS || Math.abs(z) > WORLD_LIMIT - PLAYER_RADIUS) return true;
-  return obstacles.some(([ox, oz, w, d]) =>
-    Math.abs(x - ox) < w / 2 + PLAYER_RADIUS &&
-    Math.abs(z - oz) < d / 2 + PLAYER_RADIUS
-  );
+  const overlaps = (cx, cz, w, d, pad = PLAYER_RADIUS) =>
+    Math.abs(x - cx) < w / 2 + pad && Math.abs(z - cz) < d / 2 + pad;
+  if (obstacles.some(([ox, oz, w, d]) => overlaps(ox, oz, w, d))) return true;
+  if (buildings.some(([bx, bz, w, d]) => overlaps(bx, bz, w + 1.25, d + 1.25))) return true;
+  if (decorativeTowers.some(([tx, tz]) => overlaps(tx, tz, 5.8, 5.8, 0.5))) return true;
+  if (elevation < 7.2 && climbTowers.some(([tx, tz]) => overlaps(tx, tz, 4.8, 4.8, 0.48))) return true;
+  return false;
 }
 
 function lineBlocked(x1, z1, x2, z2) {
@@ -62,10 +74,13 @@ function lineBlocked(x1, z1, x2, z2) {
     const t = i / steps;
     const x = x1 + (x2 - x1) * t;
     const z = z1 + (z2 - z1) * t;
-    if (obstacles.some(([ox, oz, w, d]) =>
-      x >= ox - w / 2 && x <= ox + w / 2 &&
-      z >= oz - d / 2 && z <= oz + d / 2
-    )) return true;
+    const inside = (cx, cz, w, d) =>
+      x >= cx - w / 2 && x <= cx + w / 2 &&
+      z >= cz - d / 2 && z <= cz + d / 2;
+    if (obstacles.some(([ox, oz, w, d]) => inside(ox, oz, w, d))) return true;
+    if (buildings.some(([bx, bz, w, d]) => inside(bx, bz, w + 1.25, d + 1.25))) return true;
+    if (decorativeTowers.some(([tx, tz]) => inside(tx, tz, 5.8, 5.8))) return true;
+    if (climbTowers.some(([tx, tz]) => inside(tx, tz, 4.8, 4.8))) return true;
   }
   return false;
 }
@@ -117,8 +132,9 @@ io.on('connection', socket => {
     const nextZ = p.z + dz * scale;
 
     // Desliza ao longo de paredes em vez de atravessar obstáculos.
-    if (!blocked(nextX, p.z)) p.x = nextX;
-    if (!blocked(p.x, nextZ)) p.z = nextZ;
+    const elevation = Number.isFinite(Number(data.y)) ? Math.max(0, Math.min(8.4, Number(data.y))) : p.y;
+    if (!blocked(nextX, p.z, elevation)) p.x = nextX;
+    if (!blocked(p.x, nextZ, elevation)) p.z = nextZ;
     if (Number.isFinite(Number(data.yaw))) p.yaw = Number(data.yaw);
     if (Number.isFinite(Number(data.y))) p.y = Math.max(0, Math.min(8.4, Number(data.y)));
 
