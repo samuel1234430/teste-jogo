@@ -43,6 +43,7 @@ let lastMove=0,lastFrameTime=0,ammo=30,reloading=false,weapon='UMP-45',jumpUntil
 const score=document.querySelector('#score'),weaponHud=document.querySelector('#weapon');
 const obstacleData=[[-10,-8,3,3],[8,-9,3,3],[-9,9,3,3],[9,8,3,3],[0,-13,5,2],[0,13,5,2],[-14,0,2,5],[14,0,2,5],[-5,2,2,5],[5,-2,2,5],[-15,-15,3,3],[15,15,3,3]];
 const surfaceTextures=new Map();
+const buildingData=[[-33,-32,12,10], [33,-32,12,10], [-33,32,12,10], [33,32,12,10], [0,-39,16,9]];
 function makeSurfaceTexture(kind,color){
  const key=kind+':'+color;if(surfaceTextures.has(key))return surfaceTextures.get(key);
  const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');
@@ -64,7 +65,34 @@ function block(x,y,z,sx,sy,sz,color,surface='concrete'){
  const material=new THREE.MeshStandardMaterial({map:texture,roughness:surface==='metal'?.62:.92,metalness:surface==='metal'?.38:.04});
  const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);scene.add(m);return m
 }
-function collides(x,z){if(Math.abs(x)>23.5||Math.abs(z)>23.5)return true;return obstacleData.some(([ox,oz,w,d])=>Math.abs(x-ox)<w/2+.45&&Math.abs(z-oz)<d/2+.45)}
+function collides(x,z){if(Math.abs(x)>48.5||Math.abs(z)>48.5)return true;return obstacleData.some(([ox,oz,w,d])=>Math.abs(x-ox)<w/2+.45&&Math.abs(z-oz)<d/2+.45)||buildingData.some(([bx,bz,w,d])=>Math.abs(x-bx)<w/2+.65&&Math.abs(z-bz)<d/2+.65)}
+function buildCityBlock(){
+ const glass= new THREE.MeshStandardMaterial({color:0x25343a,metalness:.55,roughness:.24,emissive:0x21140d,emissiveIntensity:.22});
+ buildingData.forEach(([x,z,w,d],i)=>{
+  const h=i===4?10:8;const wall=i%2?0x62564d:0x75665a;
+  // Edifício principal, cobertura e faixa de fundação.
+  block(x,.35+h/2,z,w,h,d,wall,'concrete');
+  block(x,h+.42,z,w+.7,.65,d+.7,0x292c2e,'metal');
+  block(x,.28,z,w+.45,.55,d+.45,0x343638,'metal');
+  // Janelas frontais e laterais em fileiras.
+  for(let row=0;row<2;row++)for(let col=-1;col<=1;col++){
+   const wx=x+col*(w*.29), wy=2.2+row*2.65;
+   const pane=new THREE.Mesh(new THREE.BoxGeometry(2.05,1.35,.09),glass);pane.position.set(wx,wy,z+d/2+.055);scene.add(pane);
+   const side=new THREE.Mesh(new THREE.BoxGeometry(.09,1.35,1.65),glass);side.position.set(x+w/2+.055,wy,z+col*(d*.29));scene.add(side);
+   block(wx,wy-.76,z+d/2+.1,2.2,.12,.18,0x393a38,'metal');
+  }
+  // Portão/entrada visual e letreiro industrial.
+  block(x,1.45,z+d/2+.12,2.3,2.8,.16,0x292b2c,'metal');
+  block(x,3.05,z+d/2+.24,3.2,.22,.16,0xc47743,'metal');
+  block(x-w*.27,h+.85,z,1.4,.22,1.4,0x55504a,'metal');
+ });
+ // Torres de comunicação e depósitos menores para quebrar a linha do horizonte.
+ [[-20,-36],[20,-36],[-20,36],[20,36]].forEach(([x,z],i)=>{
+  block(x,3,z,5,6,5,i%2?0x4d514f:0x65594e,'concrete');
+  block(x,6.25,z,5.5,.5,5.5,0x292d30,'metal');
+  block(x,7.2,z, .22,2.2,.22,0x77716a,'metal');
+ });
+}
 function buildWeapon(){
  const group=new THREE.Group();group.userData.weapon=true;
  const mat=(color,metalness=.45,roughness=.48)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
@@ -142,9 +170,9 @@ function start(){
  document.querySelector('#lobby').style.display='none';scene=new THREE.Scene();scene.background=new THREE.Color(0x241713);scene.fog=new THREE.Fog(0x39251f,55,120);
  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);scene.add(camera);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xffffff,0x53616a,2));const sunlight=new THREE.DirectionalLight(0xffc18a,1.65);sunlight.position.set(-8,5,-43);scene.add(sunlight);addSkyDecorations();
- block(0,-.4,0,50,.8,50,0x68756d,'asphalt');
- for(let i=-24;i<=24;i+=8){block(i,2,-24,7,4,1,0x8b8174,'concrete');block(i,2,24,7,4,1,0x8b8174,'concrete');block(-24,2,i,1,4,7,0x8b8174,'concrete');block(24,2,i,1,4,7,0x8b8174,'concrete')}
- obstacleData.forEach(([x,z,w,d],i)=>{block(x,.85,z,w,1.7,d,i%2?0x68747b:0x776b5e,'metal')});
+ block(0,-.4,0,100,.8,100,0x68756d,'asphalt');
+ for(let i=-48;i<=48;i+=8){block(i,2,-49,7,4,1,0x8b8174,'concrete');block(i,2,49,7,4,1,0x8b8174,'concrete');block(-49,2,i,1,4,7,0x8b8174,'concrete');block(49,2,i,1,4,7,0x8b8174,'concrete')}
+ obstacleData.forEach(([x,z,w,d],i)=>{block(x,.85,z,w,1.7,d,i%2?0x68747b:0x776b5e,'metal')});buildCityBlock();
  player=block(0,1,0,.65,2,.65,0x2476d2);player.visible=false;camera.position.set(0,1.65,0);buildWeapon();
  socket=io();socket.on('connect',()=>{score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
  socket.on('welcome',d=>{id=d.id;if(d.self){player.position.set(d.self.x,1,d.self.z)}d.players.forEach(addRemote);score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
