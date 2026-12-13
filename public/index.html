@@ -406,5 +406,16 @@ document.addEventListener('touchmove',e=>{if(!touchLook)return;const t=e.changed
 document.addEventListener('touchend',()=>touchLook=null);
 addEventListener('resize',()=>{if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}if(lobbyCamera&&lobbyRenderer){lobbyCamera.aspect=innerWidth/innerHeight;lobbyCamera.updateProjectionMatrix();lobbyRenderer.setSize(innerWidth,innerHeight)}});
 initLobbyPreview();
+// Anexa a interface diretamente ao body para isolá-la de qualquer stacking context do canvas.
+const lobbyUI=document.querySelector('#lobbyUI');
+if(lobbyUI){
+ document.body.appendChild(lobbyUI);
+ Object.assign(lobbyUI.style,{position:'fixed',inset:'0',zIndex:'99999',display:'block',visibility:'visible',opacity:'1',pointerEvents:'none'});
+ lobbyUI.querySelectorAll('.lobby-top,.lobby-brand,.lobby-character-label,.lobby-side,.lobby-bottom,.lobby-hint').forEach(el=>{
+  el.style.visibility='visible';el.style.opacity='1';
+ });
+ lobbyUI.querySelectorAll('button').forEach(el=>{el.style.visibility='visible';el.style.pointerEvents='auto'});
+}
+
 </script>
 </body></html>
