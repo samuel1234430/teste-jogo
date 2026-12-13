@@ -58,8 +58,8 @@ function sendStats(p) {
 io.on('connection', socket => {
   const p = {
     id: socket.id,
-    x: (Math.random() - 0.5) * 10,
-    z: (Math.random() - 0.5) * 10,
+    x: 0,
+    z: 0,
     yaw: 0,
     health: 100,
     kills: 0,
@@ -67,7 +67,7 @@ io.on('connection', socket => {
     lastShotAt: 0
   };
   players.set(socket.id, p);
-  socket.emit('welcome', { id: p.id, players: [...players.values()].filter(q => q.id !== p.id).map(publicPlayer) });
+  socket.emit('welcome', { id: p.id, self: publicPlayer(p), players: [...players.values()].filter(q => q.id !== p.id).map(publicPlayer) });
   socket.broadcast.emit('joined', publicPlayer(p));
   sendStats(p);
 
@@ -127,9 +127,8 @@ io.on('connection', socket => {
     if (target.health <= 0) {
       p.kills += 1;
       target.health = 100;
-      target.x = (Math.random() - 0.5) * 12;
-      target.z = (Math.random() - 0.5) * 12;
-      if (blocked(target.x, target.z)) { target.x = 0; target.z = 0; }
+      target.x = 0;
+      target.z = 0;
       io.emit('respawned', publicPlayer(target));
       sendStats(p);
     }
