@@ -10,7 +10,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (_, res) => res.json({ ok: true, game: 'nex-strike' }));
 
 const players = new Map();
-const WORLD_LIMIT = 24;
+const WORLD_LIMIT = 47.65;
 const PLAYER_RADIUS = 0.45;
 const MOVE_INTERVAL_MS = 45;
 const MAX_MOVE_SPEED = 18.5;
@@ -71,7 +71,7 @@ function lineBlocked(x1, z1, x2, z2) {
 }
 
 function publicPlayer(p) {
-  return { id: p.id, x: p.x, z: p.z, yaw: p.yaw, health: p.health, kills: p.kills };
+  return { id: p.id, x: p.x, z: p.z, y: p.y || 0, yaw: p.yaw, health: p.health, kills: p.kills };
 }
 
 function sendStats(p) {
@@ -85,6 +85,7 @@ io.on('connection', socket => {
     x: spawn.x,
     z: spawn.z,
     yaw: 0,
+    y: 0,
     health: 100,
     kills: 0,
     lastMoveAt: 0,
@@ -119,6 +120,7 @@ io.on('connection', socket => {
     if (!blocked(nextX, p.z)) p.x = nextX;
     if (!blocked(p.x, nextZ)) p.z = nextZ;
     if (Number.isFinite(Number(data.yaw))) p.yaw = Number(data.yaw);
+    if (Number.isFinite(Number(data.y))) p.y = Math.max(0, Math.min(7.8, Number(data.y)));
 
     io.emit('moved', publicPlayer(p));
   });
