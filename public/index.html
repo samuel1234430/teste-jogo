@@ -1505,6 +1505,8 @@
 
     // Futuristic outdoor lobby: skyline, curved structures and soft clouds.
     const lobbyArchitecture = new THREE.Group();
+    lobbyArchitecture.scale.setScalar(0.78);
+    lobbyArchitecture.position.z = -5.5;
     lobbyStageGroup.add(lobbyArchitecture);
     const towerMaterials = [
       new THREE.MeshStandardMaterial({ color: 0x9eb9c5, roughness: 0.48, metalness: 0.42 }),
@@ -1549,7 +1551,7 @@
       lobbyArchitecture.add(pillar);
     });
 
-    const cloudMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.88 });
+    const cloudMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, depthWrite: false });
     const cloudPositions = [
       [-25, 17, -35], [-13, 20, -42], [2, 18, -38],
       [24, 19, -40], [34, 16, -28], [-35, 15, -18]
@@ -3098,6 +3100,19 @@
 
       lobbyGroup.visible = true;
       fpsGroup.visible = false;
+
+      // Restore the dedicated lobby atmosphere; arena map lighting must not leak into the lobby.
+      scene.background = new THREE.Color(0x72c9f4);
+      if (scene.fog) {
+        scene.fog.color.setHex(0xb9e5f5);
+        scene.fog.density = 0.00135;
+      }
+      sunLight.color.setHex(0xfff4df);
+      sunLight.intensity = 1.55;
+      hemiLight.color.setHex(0xc9efff);
+      hemiLight.groundColor.setHex(0x64866b);
+      lobbyFloor.material.color.setHex(0x6eaa78);
+      lobbyFloor.material.metalness = 0.02;
 
       const lobbyUi = document.getElementById('lobby-ui');
       const fpsHud = document.getElementById('fps-hud');
