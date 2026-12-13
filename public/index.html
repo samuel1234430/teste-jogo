@@ -44,7 +44,44 @@ const score=document.querySelector('#score'),weaponHud=document.querySelector('#
 const obstacleData=[[-10,-8,3,3],[8,-9,3,3],[-9,9,3,3],[9,8,3,3],[0,-13,5,2],[0,13,5,2],[-14,0,2,5],[14,0,2,5],[-5,2,2,5],[5,-2,2,5],[-15,-15,3,3],[15,15,3,3]];
 function block(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color}));m.position.set(x,y,z);scene.add(m);return m}
 function collides(x,z){if(Math.abs(x)>23.5||Math.abs(z)>23.5)return true;return obstacleData.some(([ox,oz,w,d])=>Math.abs(x-ox)<w/2+.45&&Math.abs(z-oz)<d/2+.45)}
-function buildWeapon(){const group=new THREE.Group();group.userData.weapon=true;const body=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,.55),new THREE.MeshStandardMaterial({color:weapon==='UMP-45'?0x25333b:0x30383a,metalness:.7,roughness:.35}));body.position.set(.28,-.22,-.48);group.add(body);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.32,8),new THREE.MeshStandardMaterial({color:0x111820,metalness:.8}));barrel.rotation.x=Math.PI/2;barrel.position.set(.28,-.19,-.86);group.add(barrel);const grip=new THREE.Mesh(new THREE.BoxGeometry(.09,.22,.12),new THREE.MeshStandardMaterial({color:0x171b1d}));grip.position.set(.28,-.36,-.42);group.add(grip);camera.add(group)}
+function buildWeapon(){
+ const group=new THREE.Group();group.userData.weapon=true;
+ const mat=(color,metalness=.45,roughness=.48)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
+ const dark=mat(0x20282b,.72,.32),black=mat(0x101619,.65,.38),poly=mat(0x343b3b,.12,.8),metal=mat(0x596267,.82,.28),accent=mat(0x171d20,.5,.4);
+ function box(name,w,h,d,x,y,z,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);group.add(m);return m}
+ function tube(name,r1,r2,len,x,y,z,material,segments=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,segments),material);m.name=name;m.rotation.x=Math.PI/2;m.position.set(x,y,z);group.add(m);return m}
+ // Receiver and upper body
+ box("receiver",.19,.15,.43,.28,-.22,-.52,dark);
+ box("upper receiver",.17,.055,.42,.28,-.145,-.52,metal);
+ box("ejection port",.012,.045,.12,.378,-.205,-.48,black);
+ // Handguard, barrel and muzzle
+ box("handguard",.17,.13,.30,.28,-.215,-.88,poly);
+ tube("barrel",.022,.022,.38,.28,-.19,-1.20,metal);
+ tube("muzzle",.031,.024,.085,.28,-.19,-1.425,black);
+ box("front sight",.035,.09,.035,.28,-.105,-1.10,black);
+ box("top rail",.07,.025,.39,.28,-.105,-.68,black);
+ // Magazine, grip and trigger guard
+ box("magazine",.105,.27,.13,.28,-.405,-.48,black);
+ box("magazine base",.12,.025,.145,.28,-.55,-.48,poly);
+ box("pistol grip",.085,.22,.12,.28,-.39,-.34,poly).rotation.x=-.18;
+ const guard=new THREE.Mesh(new THREE.TorusGeometry(.065,.009,6,16,Math.PI),metal);guard.name="trigger guard";guard.rotation.z=Math.PI;guard.position.set(.28,-.31,-.48);group.add(guard);
+ // Rear sight and stock differ by weapon
+ box("rear sight",.045,.075,.045,.28,-.09,-.34,black);
+ if(weapon==="UMP-45"){
+   box("UMP folding stock",.115,.09,.28,.28,-.22,-.20,poly);
+   box("UMP stock pad",.12,.105,.045,.28,-.22,-.055,black);
+   box("UMP side panel",.012,.075,.22,.379,-.22,-.52,poly);
+   box("UMP magazine profile",.105,.12,.12,.28,-.49,-.48,poly);
+ }else{
+   box("M4 buffer tube",.075,.075,.22,.28,-.20,-.22,metal);
+   box("M4 adjustable stock",.13,.12,.22,.28,-.22,-.035,poly);
+   box("M4 stock pad",.14,.13,.035,.28,-.22,.09,black);
+   box("M4 handguard rail",.205,.025,.28,.28,-.135,-.88,black);
+   box("M4 front grip",.065,.16,.075,.28,-.34,-.88,poly);
+   box("M4 magazine",.105,.29,.13,.28,-.415,-.50,poly);
+ }
+ group.position.set(0,0,0);camera.add(group);
+}
 function start(){
  document.querySelector('#lobby').style.display='none';scene=new THREE.Scene();scene.background=new THREE.Color(0x86a6b4);scene.fog=new THREE.Fog(0x86a6b4,28,85);
  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);scene.add(camera);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
