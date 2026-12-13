@@ -1331,7 +1331,11 @@
       ghost: { id: 'ghost', name: 'Night Ops Ghost', armorColor: 0x1e293b, accentColor: 0x22c55e, pantsColor: 0x0f172a, visorColor: 0x4ade80, price: 600 },
       solar: { id: 'solar', name: 'Solar Warden', armorColor: 0xd97706, accentColor: 0xfacc15, pantsColor: 0x78350f, visorColor: 0xfef08a, price: 800 },
       cyber: { id: 'cyber', name: 'Cyber Striker', armorColor: 0x6d28d9, accentColor: 0xf472b6, pantsColor: 0x312e81, visorColor: 0xe879f9, price: 1200 },
-      crimson: { id: 'crimson', name: 'Crimson Marksman', armorColor: 0x991b1b, accentColor: 0xfbbf24, pantsColor: 0x18181b, visorColor: 0xfb7185, price: 950 }
+      crimson: { id: 'crimson', name: 'Crimson Marksman', armorColor: 0x991b1b, accentColor: 0xfbbf24, pantsColor: 0x18181b, visorColor: 0xfb7185, price: 950 },
+      bedwars_knight: { id: 'bedwars_knight', name: 'BedWars Knight', armorColor: 0x991b1b, accentColor: 0xfbbf24, pantsColor: 0x27364b, visorColor: 0xe11d2e, shirtColor: 0x26364d, hatColor: 0x991b1b, hairColor: 0x4b3024, skinColor: 0xf0c6a2, price: 0 },
+      bedwars_ninja: { id: 'bedwars_ninja', name: 'Shadow Ninja', armorColor: 0x171923, accentColor: 0x8b5cf6, pantsColor: 0x171923, visorColor: 0xc4b5fd, shirtColor: 0x171923, hatColor: 0x29233e, hairColor: 0x171923, skinColor: 0xd8b08e, price: 0 },
+      bedwars_emerald: { id: 'bedwars_emerald', name: 'Emerald Warrior', armorColor: 0x087f5b, accentColor: 0x6ee7b7, pantsColor: 0x183b36, visorColor: 0x34d399, shirtColor: 0x087f5b, hatColor: 0x065f46, hairColor: 0x5b3828, skinColor: 0xd8a77c, price: 0 },
+      bedwars_frost: { id: 'bedwars_frost', name: 'Frost Guardian', armorColor: 0x2563eb, accentColor: 0xbfdbfe, pantsColor: 0x334155, visorColor: 0x93c5fd, shirtColor: 0x2563eb, hatColor: 0xe5f3ff, hairColor: 0x9ca3af, skinColor: 0xf1d4bd, price: 0 }
     };
 
     const MAPS = {
@@ -1599,7 +1603,8 @@
     });
 
     const heroGroup = new THREE.Group();
-    heroGroup.visible = false;
+    heroGroup.visible = true;
+    heroGroup.position.set(0, 0, 0);
     lobbyStageGroup.add(heroGroup);
 
     // Personagem voxel 3D baseado no boneco enviado: boné vermelho, cabelo branco,
@@ -1681,7 +1686,13 @@
       heroPantsMat.color.setHex(sk.pantsColor);
       heroVisorMat.color.setHex(sk.visorColor);
       heroVisorMat.emissive.setHex(sk.accentColor);
+      // Recolor the actual voxel meshes so every selectable skin visibly changes the 3D operator.
+      voxelBlack.color.setHex(sk.shirtColor ?? 0x111318);
+      voxelRed.color.setHex(sk.hatColor ?? sk.armorColor);
+      voxelHair.color.setHex(sk.hairColor ?? 0xd9d6ce);
+      voxelWhite.color.setHex(sk.skinColor ?? 0xf2f0e9);
       auraRing.material.color.setHex(sk.accentColor);
+      heroGroup.visible = true;
       renderSkinDock();
       if (mode === 'FPS') {
         buildRealisticWeapon(currentWeaponId);
