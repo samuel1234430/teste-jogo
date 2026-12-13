@@ -1833,8 +1833,9 @@
 
     // Rifle longo na horizontal, à frente do peito (eixo X), com as mãos sobre a empunhadura.
     const heroGun = new THREE.Group();
-    heroGun.position.set(0, 1.34, 0.56);
-    heroGun.rotation.set(0, 0, -0.10);
+    heroGun.position.set(0, 1.42, 0.92);
+    heroGun.rotation.set(0, 0, -0.04);
+    heroGun.scale.set(1.28, 1.0, 1.0);
     const gunLightBlue = new THREE.MeshStandardMaterial({ color: 0x75cce3, roughness: 0.42, metalness: 0.35 });
     const gunMidBlue = new THREE.MeshStandardMaterial({ color: 0x329bb5, roughness: 0.48, metalness: 0.42 });
     const gunDarkBlue = new THREE.MeshStandardMaterial({ color: 0x14566b, roughness: 0.58, metalness: 0.32 });
@@ -3767,8 +3768,7 @@
           heroGroup.position.y = Math.sin(t * 2.2) * 0.04;
           heroGroup.rotation.y = Math.sin(t * 0.65) * 0.32;
           heroHeadGroup.rotation.y = Math.sin(t * 1.1) * 0.16;
-          armRGroup.rotation.z = -0.14 + Math.sin(t * 2) * 0.04;
-          armLGroup.rotation.z = 0.14 - Math.sin(t * 2) * 0.04;
+          // Mantém a pose de apoio do rifle durante a animação idle do lobby.
         }
 
         camera.position.set(0, 2.35, 5.6);
