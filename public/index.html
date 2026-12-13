@@ -86,6 +86,7 @@ h1{font-size:clamp(34px,7vw,52px);margin:0;color:#68f0bd}button{padding:13px 20p
 <script src="/socket.io/socket.io.js"></script>
 <script>
 let scene,camera,renderer,player,remote={},socket,id,kills=0,health=100,yaw=0,pitch=0,keys={};
+let gameStarted=false;
 let lastMove=0,lastFrameTime=0,ammo=30,reloading=false,weapon='UMP-45',jumpUntil=0,fireHeld=false;
 const score=document.querySelector('#score'),weaponHud=document.querySelector('#weapon');
 const obstacleData=[[-10,-8,3,3],[8,-9,3,3],[-9,9,3,3],[9,8,3,3],[0,-13,5,2],[0,13,5,2],[-14,0,2,5],[14,0,2,5],[-5,2,2,5],[5,-2,2,5],[-15,-15,3,3],[15,15,3,3]];
@@ -334,7 +335,14 @@ function initLobbyPreview(){
 }
 
 function start(){
- if(lobbyRenderer){lobbyRenderer.dispose();lobbyRenderer=null;}
+ if(gameStarted)return;
+ gameStarted=true;
+ if(lobbyRenderer){
+  const oldLobbyRenderer=lobbyRenderer;
+  lobbyRenderer=null;
+  oldLobbyRenderer.dispose();
+  oldLobbyRenderer.forceContextLoss();
+ }
  document.querySelector('#lobby').style.display='none';scene=new THREE.Scene();scene.background=new THREE.Color(0x594034);scene.fog=new THREE.Fog(0x765747,85,165);
  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);scene.add(camera);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;document.body.appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xffead5,0x8a7868,2.7));scene.add(new THREE.AmbientLight(0xffffff,.55));const sunlight=new THREE.DirectionalLight(0xffd09b,2.35);sunlight.position.set(-18,28,-38);scene.add(sunlight);addSkyDecorations();
