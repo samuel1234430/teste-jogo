@@ -94,7 +94,7 @@ function buildClimbTowers(){
   block(x-2.85,9,z,.16,1.1,5.8,0x424b50,'metal');
   block(x+2.85,9,z,.16,1.1,5.8,0x424b50,'metal');
   // Escada em lance reto, com degraus progressivamente elevados.
-  for(let i=0;i<12;i++){
+  for(let i=0;i<13;i++){
    const stepZ=z+7.2-i*.52,stepY=.28+i*.66;
    block(x+3.15,stepY,stepZ,1.55,.28,.62,0x77736b,'metal');
    block(x+3.15,stepY+.18,stepZ,1.42,.08,.52,0x4c555a,'metal');
@@ -108,10 +108,10 @@ function buildClimbTowers(){
 function towerElevationAt(x,z){
  for(const [tx,tz] of climbTowers){
   // Escada fica no lado leste da torre; subir é caminhar em direção ao núcleo.
-  const onStairs=Math.abs(x-(tx+3.15))<1.05&&z>=tz+1.0&&z<=tz+7.55;
-  if(onStairs)return Math.max(0,Math.min(7.8,(tz+7.55-z)/6.55*7.8));
+  const onStairs=Math.abs(x-(tx+3.15))<1.05&&z>=tz+.9&&z<=tz+7.55;
+  if(onStairs)return Math.max(0,Math.min(8.4,(tz+7.55-z)/6.65*8.4));
   // Plataforma: mantém altura enquanto o jogador permanece no piso superior.
-  if(Math.abs(x-tx)<3.05&&Math.abs(z-tz)<3.05&&playerElevation>6.8)return 7.8;
+  if(Math.abs(x-tx)<3.05&&Math.abs(z-tz)<3.05&&playerElevation>6.8)return 8.4;
  }
  return 0;
 }
