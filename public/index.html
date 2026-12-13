@@ -1086,6 +1086,7 @@
         <button class="nav-tab" data-tab="QUESTS">QUESTS</button>
         <button class="nav-tab" data-tab="COMPETE">MULTIPLAYER</button>
         <button class="nav-tab" data-tab="CAREER">CAREER</button>
+        <button class="nav-tab" data-tab="SETTINGS">⚙ CONFIG</button>
       </div>
       <div class="nav-right">
         <div class="currency-pill">
@@ -2755,6 +2756,47 @@
       }
     };
 
+    let aimAssistMode = (() => { try { const v = localStorage.getItem('nexAimAssistMode'); return ['standard','precision','full'].includes(v) ? v : 'standard'; } catch (_) { return 'standard'; } })();
+    function getAimAssistMode() { return aimAssistMode; }
+    function setAimAssistMode(value) { aimAssistMode = ['standard','precision','full'].includes(value) ? value : 'standard'; try { localStorage.setItem('nexAimAssistMode', aimAssistMode); } catch (_) {} }
+    const aimAssistRaycaster = new THREE.Raycaster();
+    const aimAssistWallBox = new THREE.Box3();
+    const aimAssistWallPoint = new THREE.Vector3();
+    function applyAimAssist(dt) {
+      if (!player.alive || aimAssistMode === 'full') return;
+      const ch = document.getElementById('crosshair');
+      const aiming = player.scoped || !!(ch && ch.classList.contains('aiming'));
+      if (aimAssistMode === 'precision' && !aiming) return;
+      const forward = new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
+      let bestPoint = null, bestAngle = Infinity;
+      for (const bot of bots) {
+        if (!bot.alive || !bot.root.visible) continue;
+        const points = [new THREE.Vector3(bot.pos.x, bot.pos.y + 1.35, bot.pos.z), new THREE.Vector3(bot.pos.x, bot.pos.y + 1.85, bot.pos.z)];
+        for (const point of points) {
+          const direction = point.clone().sub(camera.position).normalize();
+          const angle = forward.angleTo(direction);
+          const limit = aimAssistMode === 'standard' ? 0.16 : 0.105;
+          if (angle >= limit || angle >= bestAngle) continue;
+          aimAssistRaycaster.set(camera.position, direction);
+          const distance = camera.position.distanceTo(point); aimAssistRaycaster.far = distance;
+          let blocked = false;
+          for (const c of colliders) {
+            aimAssistWallBox.min.set(c.minX,c.minY,c.minZ); aimAssistWallBox.max.set(c.maxX,c.maxY,c.maxZ);
+            const hit = aimAssistRaycaster.ray.intersectBox(aimAssistWallBox, aimAssistWallPoint);
+            if (hit && camera.position.distanceTo(hit) < distance - 0.12) { blocked = true; break; }
+          }
+          if (!blocked) { bestPoint = point; bestAngle = angle; }
+        }
+      }
+      if (!bestPoint) return;
+      const dx = bestPoint.x-camera.position.x, dy = bestPoint.y-camera.position.y, dz = bestPoint.z-camera.position.z;
+      const targetYaw = Math.atan2(-dx,-dz), targetPitch = Math.atan2(dy,Math.hypot(dx,dz));
+      const blend = Math.min(0.055, dt * (aimAssistMode === 'standard' ? 1.7 : 0.72));
+      const yawDelta = ((targetYaw-player.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;
+      player.yaw += yawDelta*blend; player.pitch += (targetPitch-player.pitch)*blend;
+      player.pitch = Math.max(-1.42,Math.min(1.42,player.pitch));
+    }
+
     const keys = new Set();
     let mouseDown = false;
     let pointerLocked = false;
@@ -2983,6 +3025,7 @@
         }
       }
 
+      applyAimAssist(dt);
       const targetEye = player.sliding ? 0.92 : player.eyeHeight;
       camera.position.x = player.pos.x;
       camera.position.z = player.pos.z;
@@ -3460,6 +3503,21 @@
             showLobbyToast(`Mapa selecionado: ${m.name}`);
             openDrawer('MAPS');
           });
+          body.appendChild(card);
+        });
+      } else if (tabName === 'SETTINGS') {
+        title.textContent = 'CONFIGURAÇÕES • MIRA';
+        const modes = [
+          { id: 'standard', name: 'MIRA PADRÃO', desc: 'Assistência moderada: aproxima suavemente a mira do inimigo quando você aponta perto dele.' },
+          { id: 'precision', name: 'PRECISO AO MIRAR', desc: 'Assistência leve somente enquanto estiver mirando (botão direito no PC).' },
+          { id: 'full', name: 'CONTROLE TOTAL', desc: 'Sem assistência. Toda a mira fica sob seu controle.' }
+        ];
+        modes.forEach(m => {
+          const card = document.createElement('button');
+          card.type = 'button'; card.className = 'drawer-card' + (m.id === getAimAssistMode() ? ' selected' : '');
+          card.style.cssText = 'width:100%;text-align:left;color:#fff;';
+          card.innerHTML = '<div style="font-family:Chakra Petch,sans-serif;font-weight:700;color:#fde047;">' + m.name + (m.id === getAimAssistMode() ? ' ✓' : '') + '</div><div style="font-size:.78rem;color:#cbd5e1;margin-top:4px;">' + m.desc + '</div>';
+          card.addEventListener('click', () => { setAimAssistMode(m.id); showLobbyToast('Assistência de mira: ' + m.name); openDrawer('SETTINGS'); });
           body.appendChild(card);
         });
       } else if (tabName === 'LOCKER') {
