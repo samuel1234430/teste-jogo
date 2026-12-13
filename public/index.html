@@ -3007,6 +3007,48 @@
       if (maxEl) maxEl.textContent = wep.mag;
     }
 
+    // Bots usam o mesmo conjunto de colisores do mapa: movimento por eixo evita atravessar paredes.
+    function moveBotWithCollisions(bot, deltaX, deltaZ) {
+      const radius = 0.48;
+      const height = 2.25;
+      const floorY = getFloorHeightAt(bot.pos.x, bot.pos.z);
+      const footY = floorY;
+      const headY = footY + height;
+
+      let nextX = Math.max(-48, Math.min(48, bot.pos.x + deltaX));
+      for (const box of colliders) {
+        if (headY <= box.minY + 0.05 || footY >= box.maxY - 0.12) continue;
+        if (bot.pos.z + radius <= box.minZ || bot.pos.z - radius >= box.maxZ) continue;
+        if (nextX + radius > box.minX && nextX - radius < box.maxX) {
+          if (deltaX > 0) nextX = box.minX - radius;
+          else if (deltaX < 0) nextX = box.maxX + radius;
+          else {
+            const left = Math.abs(nextX - (box.minX - radius));
+            const right = Math.abs(nextX - (box.maxX + radius));
+            nextX = left < right ? box.minX - radius : box.maxX + radius;
+          }
+        }
+      }
+      bot.pos.x = Math.max(-48, Math.min(48, nextX));
+
+      let nextZ = Math.max(-48, Math.min(48, bot.pos.z + deltaZ));
+      for (const box of colliders) {
+        if (headY <= box.minY + 0.05 || footY >= box.maxY - 0.12) continue;
+        if (bot.pos.x + radius <= box.minX || bot.pos.x - radius >= box.maxX) continue;
+        if (nextZ + radius > box.minZ && nextZ - radius < box.maxZ) {
+          if (deltaZ > 0) nextZ = box.minZ - radius;
+          else if (deltaZ < 0) nextZ = box.maxZ + radius;
+          else {
+            const nearMin = Math.abs(nextZ - (box.minZ - radius));
+            const nearMax = Math.abs(nextZ - (box.maxZ + radius));
+            nextZ = nearMin < nearMax ? box.minZ - radius : box.maxZ + radius;
+          }
+        }
+      }
+      bot.pos.z = Math.max(-48, Math.min(48, nextZ));
+      bot.pos.y = getFloorHeightAt(bot.pos.x, bot.pos.z);
+    }
+
     function updateBots(dt) {
       for (let i = 0; i < bots.length; i++) {
         const b = bots[i];
@@ -3047,11 +3089,7 @@
         }
 
         const speed = 6.2;
-        b.pos.x += moveX * speed * dt;
-        b.pos.z += moveZ * speed * dt;
-        b.pos.x = Math.max(-48, Math.min(48, b.pos.x));
-        b.pos.z = Math.max(-48, Math.min(48, b.pos.z));
-        b.pos.y = getFloorHeightAt(b.pos.x, b.pos.z);
+        moveBotWithCollisions(b, moveX * speed * dt, moveZ * speed * dt);
 
         b.root.position.copy(b.pos);
         const yawToTarget = Math.atan2(toPlayerX, toPlayerZ);
