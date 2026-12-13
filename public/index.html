@@ -1825,14 +1825,14 @@
     addVoxel(legLMesh, voxelBlack, [0.35, 0.18, 0.40], [0, 0.36, 0.015]);
     addVoxel(legLMesh, voxelBlack, [0.38, 0.16, 0.48], [0, -0.48, 0.06]);
 
-    // Pose de combate: braços avançados para apoiar o rifle no peito.
+    // Pose de combate: braço direito leva a arma para a mão, à frente e ao lado do corpo.
     armRGroup.rotation.x = -0.82;
     armLGroup.rotation.x = -0.92;
 
-    // Rifle azul inspirado na referência enviada, preso às mãos do operador do lobby.
+    // Rifle azul posicionado na mão direita, fora do centro do torso e apontado para a frente.
     const heroGun = new THREE.Group();
-    heroGun.position.set(0.02, 1.48, 0.48);
-    heroGun.rotation.y = 0.08;
+    heroGun.position.set(0.42, 1.28, 0.65);
+    heroGun.rotation.y = 0.0;
     const gunLightBlue = new THREE.MeshStandardMaterial({ color: 0x75cce3, roughness: 0.42, metalness: 0.35 });
     const gunMidBlue = new THREE.MeshStandardMaterial({ color: 0x329bb5, roughness: 0.48, metalness: 0.42 });
     const gunDarkBlue = new THREE.MeshStandardMaterial({ color: 0x14566b, roughness: 0.58, metalness: 0.32 });
