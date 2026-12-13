@@ -2950,35 +2950,52 @@
         let hitBot = null;
         let hitDist = 140;
         let isHead = false;
+        let wallImpact = null;
+
+        // Primeiro encontra a parede mais próxima no caminho do disparo.
+        // O raio nunca pode causar dano em um alvo que esteja atrás de um obstáculo.
+        const wallBox = new THREE.Box3();
+        for (const c of colliders) {
+          wallBox.min.set(c.minX, c.minY, c.minZ);
+          wallBox.max.set(c.maxX, c.maxY, c.maxZ);
+          const wallPoint = raycaster.ray.intersectBox(wallBox, new THREE.Vector3());
+          if (wallPoint) {
+            const wallDist = raycaster.ray.origin.distanceTo(wallPoint);
+            if (wallDist >= 0 && wallDist < hitDist) {
+              hitDist = wallDist;
+              wallImpact = wallPoint.clone();
+              hitBot = null;
+              isHead = false;
+            }
+          }
+        }
 
         for (const b of bots) {
           if (!b.alive) continue;
           const headCenter = new THREE.Vector3(b.pos.x, b.pos.y + 2.12, b.pos.z);
           const bodyCenter = new THREE.Vector3(b.pos.x, b.pos.y + 1.15, b.pos.z);
 
+          const headAlongRay = headCenter.clone().sub(raycaster.ray.origin).dot(raycaster.ray.direction);
           const headDist = raycaster.ray.distanceSqToPoint(headCenter);
-          if (headDist <= 0.42 * 0.42) {
-            const d = camera.position.distanceTo(headCenter);
-            if (d < hitDist) {
-              hitDist = d;
-              hitBot = b;
-              isHead = true;
-            }
+          if (headAlongRay > 0 && headDist <= 0.42 * 0.42 && headAlongRay < hitDist) {
+            hitDist = headAlongRay;
+            hitBot = b;
+            isHead = true;
+            wallImpact = null;
           }
 
+          const bodyAlongRay = bodyCenter.clone().sub(raycaster.ray.origin).dot(raycaster.ray.direction);
           const bodyDist = raycaster.ray.distanceSqToPoint(bodyCenter);
-          if (bodyDist <= 0.68 * 0.68) {
-            const d = camera.position.distanceTo(bodyCenter);
-            if (d < hitDist) {
-              hitDist = d;
-              hitBot = b;
-              isHead = false;
-            }
+          if (bodyAlongRay > 0 && bodyDist <= 0.68 * 0.68 && bodyAlongRay < hitDist) {
+            hitDist = bodyAlongRay;
+            hitBot = b;
+            isHead = false;
+            wallImpact = null;
           }
         }
 
-        const impactPt = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, hitDist);
-        spawnHitSpark(impactPt, isHead ? 0xef4444 : 0xffdd55);
+        const impactPt = wallImpact || raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, hitDist);
+        spawnHitSpark(impactPt, hitBot ? (isHead ? 0xef4444 : 0xffdd55) : 0xffdd55);
 
         if (hitBot) {
           const dmg = wep.damage * (isHead ? wep.headshotMult : 1);
