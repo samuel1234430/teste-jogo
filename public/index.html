@@ -3203,6 +3203,26 @@
       bot.pos.y = getFloorHeightAt(bot.pos.x, bot.pos.z);
     }
 
+    // Bots só podem acertar o jogador se houver linha de visão livre.
+    // Usa os mesmos colliders 3D do mapa, incluindo paredes, galpões e caminhões.
+    function botHasLineOfSight(bot) {
+      const origin = new THREE.Vector3(bot.pos.x, bot.pos.y + 1.62, bot.pos.z);
+      const target = new THREE.Vector3(player.pos.x, player.pos.y + 1.25, player.pos.z);
+      const direction = target.clone().sub(origin);
+      const distance = direction.length();
+      if (distance < 0.001) return true;
+      direction.normalize();
+      const sightRay = new THREE.Ray(origin, direction);
+      const sightBox = new THREE.Box3();
+      for (const c of colliders) {
+        sightBox.min.set(c.minX, c.minY, c.minZ);
+        sightBox.max.set(c.maxX, c.maxY, c.maxZ);
+        const point = sightRay.intersectBox(sightBox, new THREE.Vector3());
+        if (point && origin.distanceTo(point) < distance - 0.28) return false;
+      }
+      return true;
+    }
+
     function updateBots(dt) {
       for (let i = 0; i < bots.length; i++) {
         const b = bots[i];
@@ -3266,7 +3286,8 @@
         }
 
         b.fireCooldown -= dt;
-        if (b.fireCooldown <= 0 && dist < 52 && player.alive) {
+        const hasClearShot = player.alive && dist < 52 && botHasLineOfSight(b);
+        if (b.fireCooldown <= 0 && hasClearShot) {
           b.fireCooldown = 0.65 + Math.random() * 0.55;
           b.recoilOffset = 1.0;
           b.flashTimer = 0.065;
