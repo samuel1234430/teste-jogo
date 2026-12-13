@@ -1,17 +1,96 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEX STRIKE — FPS 3D multiplayer grátis no navegador</title><meta name="google-site-verification" content="RDT6z2h4lDLwFls0pkJCha2KhYQm0k3K1AfK0tUIv2Y"><meta name="description" content="Jogue NEX STRIKE, um FPS 3D multiplayer gratuito direto no navegador. Entre na arena, mire, atire e desafie outros jogadores sem instalar nada."><meta name="robots" content="index, follow"><link rel="canonical" href="https://nex-strike-iywm.onrender.com/"><meta property="og:type" content="website"><meta property="og:site_name" content="NEX STRIKE"><meta property="og:title" content="NEX STRIKE — FPS 3D multiplayer no navegador"><meta property="og:description" content="Entre na arena e jogue NEX STRIKE diretamente no navegador, sem instalar nada."><meta property="og:url" content="https://nex-strike-iywm.onrender.com/"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="NEX STRIKE — FPS 3D multiplayer no navegador"><meta name="twitter:description" content="Jogue NEX STRIKE direto no navegador."><style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#101820;color:white;font:16px Arial}#lobby{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#101820,#25434b);z-index:2}.panel{padding:32px;background:#111c27;border:1px solid #45606e;border-radius:18px;text-align:center;max-width:90vw}h1{font-size:42px;margin:0}button{padding:14px 24px;border:0;border-radius:8px;background:#19a974;font-weight:bold;cursor:pointer}#hud{position:fixed;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none;text-shadow:0 2px 4px #000}#help{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#0009;padding:9px;border-radius:8px;font-size:13px}</style></head><body>
-<div id="lobby"><div class="panel"><h1>NEX STRIKE</h1><p>FPS 3D multiplayer no navegador</p><p>Entre na arena e jogue com outros participantes.</p><button id="play">JOGAR AGORA</button></div></div><div id="hud"><b>NEX STRIKE</b><b id="score">Vida: 100 | Eliminações: 0</b></div><div id="help">WASD mover · Mouse mirar · Clique atirar · ESC liberar mouse</div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="/socket.io/socket.io.js"></script><script>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NEX STRIKE — FPS 3D multiplayer grátis no navegador</title>
+<meta name="google-site-verification" content="RDT6z2h4lDLwFls0pkJCha2KhYQm0k3K1AfK0tUIv2Y">
+<meta name="description" content="Jogue NEX STRIKE, um FPS 3D multiplayer gratuito direto no navegador.">
+<meta name="robots" content="index, follow"><link rel="canonical" href="https://nex-strike-iywm.onrender.com/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="NEX STRIKE">
+<meta property="og:title" content="NEX STRIKE — FPS 3D multiplayer no navegador">
+<meta property="og:description" content="Entre na arena e jogue NEX STRIKE diretamente no navegador, sem instalar nada.">
+<meta property="og:url" content="https://nex-strike-iywm.onrender.com/">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="NEX STRIKE — FPS 3D multiplayer no navegador">
+<meta name="twitter:description" content="Jogue NEX STRIKE direto no navegador.">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font:16px Arial;touch-action:none}
+#lobby{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#101820,#25434b);z-index:5}
+.panel{padding:30px;background:#111c27;border:1px solid #45606e;border-radius:18px;text-align:center;max-width:92vw}
+h1{font-size:clamp(34px,7vw,52px);margin:0;color:#68f0bd}button{padding:13px 20px;border:0;border-radius:9px;background:#19a974;color:#071b14;font-weight:bold;cursor:pointer}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;text-shadow:0 2px 4px #000;z-index:2}
+#help{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#0009;padding:8px 12px;border-radius:8px;font-size:12px;white-space:nowrap;z-index:2}
+#crosshair{position:fixed;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;z-index:2}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:white;box-shadow:0 0 3px #000}
+#crosshair:before{width:2px;height:18px;left:8px}#crosshair:after{height:2px;width:18px;top:8px}
+#mobile{display:none;position:fixed;inset:0;z-index:3;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:26px;width:118px;height:118px;border:2px solid #ffffff88;border-radius:50%;background:#001b;pointer-events:auto}
+#nub{position:absolute;width:46px;height:46px;left:34px;top:34px;border-radius:50%;background:#d9fff0aa}
+.mobileBtn{position:absolute;right:22px;border-radius:50%;width:64px;height:64px;padding:0;background:#123c;color:white;border:2px solid #ffffff99;pointer-events:auto}
+#fire{bottom:32px;width:76px;height:76px;background:#a32b2b}#jump{bottom:120px}#reload{bottom:205px}
+@media(pointer:coarse){#mobile{display:block}#help{display:none}}
+</style>
+</head>
+<body>
+<div id="lobby"><div class="panel"><h1>NEX STRIKE</h1><p>FPS 3D multiplayer no navegador</p><p>Entre na arena e desafie outros jogadores.</p><button id="play">JOGAR AGORA</button><p style="font-size:12px;color:#aab">PC: WASD + mouse · Celular: joystick + botões</p></div></div>
+<div id="hud"><b>NEX STRIKE</b><b id="score">Conectando... · Vida: 100 · Eliminações: 0</b><b id="weapon">UMP-45 · 30/30</b></div>
+<div id="crosshair"></div><div id="help">WASD mover · Mouse mirar · Clique atirar · R recarregar · 1/2 trocar arma · ESC liberar mouse</div>
+<div id="mobile"><div id="stick"><div id="nub"></div></div><button id="fire" class="mobileBtn">ATIRAR</button><button id="jump" class="mobileBtn">PULAR</button><button id="reload" class="mobileBtn">RECARREGAR</button></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
 let scene,camera,renderer,player,remote={},socket,id,kills=0,health=100,yaw=0,pitch=0,keys={};
-const score=document.querySelector('#score');
-function block(x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color}));m.position.set(x,y,z);scene.add(m);return m}
-function start(){document.querySelector('#lobby').style.display='none';scene=new THREE.Scene();scene.background=new THREE.Color(0x86a6b4);scene.fog=new THREE.Fog(0x86a6b4,25,90);camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);scene.add(new THREE.HemisphereLight(0xffffff,0x53616a,2));let sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(10,20,8);scene.add(sun);block(0,-.4,0,50,.8,50,0x68756d);for(let i=-24;i<=24;i+=8){block(i,2,-24,7,4,1,0x8b8174);block(i,2,24,7,4,1,0x8b8174);block(-24,2,i,1,4,7,0x8b8174);block(24,2,i,1,4,7,0x8b8174)}for(let i=0;i<12;i++){let x=(Math.random()-.5)*32,z=(Math.random()-.5)*32;if(Math.abs(x)>5||Math.abs(z)>5)block(x,.8,z,2,1.6,2,0x68747b)}
-player=block(0,1,0,.8,2,.8,0x2476d2);camera.position.set(0,1.65,0);socket=io();socket.on('welcome',d=>{id=d.id;d.players.forEach(addRemote)});socket.on('joined',addRemote);socket.on('moved',p=>{if(p.id!==id&&remote[p.id])remote[p.id].position.set(p.x,1,p.z)});socket.on('left',rid=>{if(remote[rid]){scene.remove(remote[rid]);delete remote[rid]}});socket.on('stats',d=>{if(d.id===id)health=d.health;else if(d.id===id){}score.textContent='Vida: '+health+' | Eliminações: '+kills});animate()}
-function addRemote(p){if(p.id===id)return;let m=block(p.x,1,p.z,.8,2,.8,0xd94b45);remote[p.id]=m}
-function animate(){requestAnimationFrame(animate);let f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);let dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*.13,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*.13;player.position.x=Math.max(-22,Math.min(22,player.position.x+dx));player.position.z=Math.max(-22,Math.min(22,player.position.z+dz));camera.position.set(player.position.x,1.65,player.position.z);camera.rotation.set(pitch,yaw,0,'YXZ');if(socket?.connected)socket.emit('move',{x:player.position.x,z:player.position.z,yaw});renderer.render(scene,camera)}
+let lastMove=0,ammo=30,reloading=false,weapon='UMP-45',jumpUntil=0,fireHeld=false;
+const score=document.querySelector('#score'),weaponHud=document.querySelector('#weapon');
+const obstacleData=[[-10,-8,3,3],[8,-9,3,3],[-9,9,3,3],[9,8,3,3],[0,-13,5,2],[0,13,5,2],[-14,0,2,5],[14,0,2,5],[-5,2,2,5],[5,-2,2,5],[-15,-15,3,3],[15,15,3,3]];
+function block(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color}));m.position.set(x,y,z);scene.add(m);return m}
+function collides(x,z){if(Math.abs(x)>23.5||Math.abs(z)>23.5)return true;return obstacleData.some(([ox,oz,w,d])=>Math.abs(x-ox)<w/2+.45&&Math.abs(z-oz)<d/2+.45)}
+function buildWeapon(){const group=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,.55),new THREE.MeshStandardMaterial({color:weapon==='UMP-45'?0x25333b:0x30383a,metalness:.7,roughness:.35}));body.position.set(.28,-.22,-.48);group.add(body);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.32,8),new THREE.MeshStandardMaterial({color:0x111820,metalness:.8}));barrel.rotation.x=Math.PI/2;barrel.position.set(.28,-.19,-.86);group.add(barrel);const grip=new THREE.Mesh(new THREE.BoxGeometry(.09,.22,.12),new THREE.MeshStandardMaterial({color:0x171b1d}));grip.position.set(.28,-.36,-.42);group.add(grip);camera.add(group)}
+function start(){
+ document.querySelector('#lobby').style.display='none';scene=new THREE.Scene();scene.background=new THREE.Color(0x86a6b4);scene.fog=new THREE.Fog(0x86a6b4,28,85);
+ camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x53616a,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(10,20,8);scene.add(sun);
+ block(0,-.4,0,50,.8,50,0x68756d);
+ for(let i=-24;i<=24;i+=8){block(i,2,-24,7,4,1,0x8b8174);block(i,2,24,7,4,1,0x8b8174);block(-24,2,i,1,4,7,0x8b8174);block(24,2,i,1,4,7,0x8b8174)}
+ obstacleData.forEach(([x,z,w,d],i)=>{block(x,.85,z,w,1.7,d,i%2?0x68747b:0x776b5e)});
+ player=block(0,1,0,.65,2,.65,0x2476d2);camera.position.set(0,1.65,0);buildWeapon();
+ socket=io();socket.on('connect',()=>{score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
+ socket.on('welcome',d=>{id=d.id;d.players.forEach(addRemote);score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
+ socket.on('joined',addRemote);
+ socket.on('moved',p=>{if(p.id!==id&&remote[p.id])remote[p.id].position.set(p.x,1,p.z);else if(p.id===id){player.position.x=p.x;player.position.z=p.z}});
+ socket.on('left',rid=>{if(remote[rid]){scene.remove(remote[rid]);delete remote[rid]}});
+ socket.on('stats',d=>{health=d.health;kills=d.kills;score.textContent='Vida: '+health+' · Eliminações: '+kills});
+ socket.on('respawned',p=>{if(remote[p.id])remote[p.id].position.set(p.x,1,p.z)});
+ socket.on('hit',d=>{if(d.targetId===id){document.body.style.filter='brightness(1.7)';setTimeout(()=>document.body.style.filter='',90)}});
+ animate();
+}
+function addRemote(p){if(p.id===id)return;const m=block(p.x,1,p.z,.75,2,.75,0xd94b45);remote[p.id]=m}
+function reload(){if(reloading||ammo===30)return;reloading=true;weaponHud.textContent=weapon+' · RECARREGANDO';setTimeout(()=>{ammo=30;reloading=false;weaponHud.textContent=weapon+' · '+ammo+'/30'},1100)}
+function shoot(){if(!socket?.connected||reloading)return;if(ammo<=0){reload();return}ammo--;weaponHud.textContent=weapon+' · '+ammo+'/30';socket.emit('shoot',{yaw})}
+function switchWeapon(which){weapon=which===1?'UMP-45':'M4 Carbine';ammo=which===1?30:30;weaponHud.textContent=weapon+' · '+ammo+'/30';if(camera){const old=camera.children.find(o=>o.userData.weapon);if(old)camera.remove(old);buildWeapon();camera.children[camera.children.length-1].userData.weapon=true}}
+function animate(){
+ requestAnimationFrame(animate);if(!player)return;
+ const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+ const speed=keys.ShiftLeft?.19:.13,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed;
+ const nx=player.position.x+dx,nz=player.position.z+dz;if(!collides(nx,player.position.z))player.position.x=nx;if(!collides(player.position.x,nz))player.position.z=nz;
+ const moving=f!==0||s!==0;const bob=moving?Math.sin(performance.now()*.012)*.035:0;const jump=performance.now()<jumpUntil?Math.sin((jumpUntil-performance.now())/380*Math.PI)*.45:0;
+ camera.position.set(player.position.x,1.65+bob+jump,player.position.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+ if(socket?.connected&&performance.now()-lastMove>45){socket.emit('move',{x:player.position.x,z:player.position.z,yaw});lastMove=performance.now()}
+ if(fireHeld&&performance.now()-(window.lastMobileShot||0)>280){shoot();window.lastMobileShot=performance.now()}
+ renderer.render(scene,camera)
+}
 document.querySelector('#play').onclick=start;
-addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
-addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer?.domElement){yaw-=e.movementX*.002;pitch=Math.max(-1.3,Math.min(1.3,pitch-e.movementY*.002))}});
-addEventListener('click',()=>{if(renderer&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();else if(socket?.connected)socket.emit('shoot',{yaw})});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='Digit1')switchWeapon(1);if(e.code==='Digit2')switchWeapon(2);if(e.code==='Space')jumpUntil=performance.now()+380});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer?.domElement){yaw-=e.movementX*.002;pitch=Math.max(-1.25,Math.min(1.25,pitch-e.movementY*.002))}});
+addEventListener('click',()=>{if(renderer&&matchMedia('(pointer:fine)').matches){if(document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();else shoot()}});
+function bindStick(){const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let active=false,cx=0,cy=0;stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);const r=stick.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;move(e)});stick.addEventListener('pointermove',e=>{if(active)move(e)});function move(e){const dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),scale=Math.min(1,42/(len||1));nub.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)';keys.KeyW=dy<-12;keys.KeyS=dy>12;keys.KeyA=dx<-12;keys.KeyD=dx>12}function stop(){active=false;nub.style.transform='';keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=false}stick.addEventListener('pointerup',stop);stick.addEventListener('pointercancel',stop)}
+bindStick();
+document.querySelector('#fire').addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;shoot()});['pointerup','pointercancel','pointerleave'].forEach(ev=>document.querySelector('#fire').addEventListener(ev,()=>fireHeld=false));
+document.querySelector('#jump').addEventListener('pointerdown',()=>jumpUntil=performance.now()+380);
+document.querySelector('#reload').addEventListener('pointerdown',reload);
+let touchLook=null;document.addEventListener('touchstart',e=>{if(e.target.closest('#mobile')||e.target.closest('#lobby'))return;const t=e.changedTouches[0];touchLook={x:t.clientX,y:t.clientY}}, {passive:true});
+document.addEventListener('touchmove',e=>{if(!touchLook)return;const t=e.changedTouches[0];yaw-=(t.clientX-touchLook.x)*.006;pitch=Math.max(-1.25,Math.min(1.25,pitch-(t.clientY-touchLook.y)*.006));touchLook={x:t.clientX,y:t.clientY}}, {passive:true});
+document.addEventListener('touchend',()=>touchLook=null);
 addEventListener('resize',()=>{if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}});
-</script></body></html>
+</script>
+</body></html>
