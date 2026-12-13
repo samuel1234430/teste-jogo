@@ -59,7 +59,7 @@ function start(){
  socket.on('moved',p=>{if(p.id!==id&&remote[p.id])remote[p.id].position.set(p.x,1,p.z);else if(p.id===id){player.position.x=p.x;player.position.z=p.z}});
  socket.on('left',rid=>{if(remote[rid]){scene.remove(remote[rid]);delete remote[rid]}});
  socket.on('stats',d=>{health=d.health;kills=d.kills;score.textContent='Vida: '+health+' · Eliminações: '+kills});
- socket.on('respawned',p=>{if(remote[p.id])remote[p.id].position.set(p.x,1,p.z)});
+ socket.on('respawned',p=>{if(p.id===id){player.position.set(p.x,1,p.z)}else if(remote[p.id]){remote[p.id].position.set(p.x,1,p.z)}});
  socket.on('hit',d=>{if(d.targetId===id){document.body.style.filter='brightness(1.7)';setTimeout(()=>document.body.style.filter='',90)}});
  animate();
 }
