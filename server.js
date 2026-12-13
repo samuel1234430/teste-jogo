@@ -25,13 +25,13 @@ const SPAWN_POINTS = [
   [0, -20], [20, 0], [0, 20], [-20, 0]
 ];
 
-function findSpawn(excludeId) {
+function findSpawn(excludeId, room) {
   let best = SPAWN_POINTS[0];
   let bestDistance = -1;
   for (const point of SPAWN_POINTS) {
     const [x, z] = point;
     const nearest = [...players.values()]
-      .filter(other => other.id !== excludeId)
+      .filter(other => other.id !== excludeId && other.room === room)
       .reduce((min, other) => Math.min(min, Math.hypot(other.x - x, other.z - z)), Infinity);
     if (nearest > bestDistance) {
       best = point;
@@ -93,52 +93,62 @@ function sendStats(p) {
   io.to(p.id).emit('stats', { health: p.health, kills: p.kills });
 }
 
+function normalizeRoom(value) {
+  const room = String(value || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 14);
+  return room.length >= 3 ? room : 'SALA-01';
+}
+
+function joinPlayerRoom(socket, p, requestedRoom) {
+  const room = normalizeRoom(requestedRoom);
+  if (p.room === room) return;
+  if (p.room) {
+    socket.leave(p.room);
+    socket.to(p.room).emit('left', p.id);
+  }
+  p.room = room;
+  socket.join(room);
+  const spawn = findSpawn(p.id, room);
+  p.x = spawn.x; p.z = spawn.z; p.y = 0; p.health = 100;
+  const peers = [...players.values()].filter(q => q.id !== p.id && q.room === room).map(publicPlayer);
+  socket.emit('welcome', { id: p.id, room, self: publicPlayer(p), players: peers });
+  socket.to(room).emit('joined', publicPlayer(p));
+  sendStats(p);
+}
+
 io.on('connection', socket => {
-  const spawn = findSpawn(socket.id);
   const p = {
-    id: socket.id,
-    x: spawn.x,
-    z: spawn.z,
-    yaw: 0,
-    y: 0,
-    health: 100,
-    kills: 0,
-    lastMoveAt: 0,
-    lastShotAt: 0
+    id: socket.id, x: 0, z: 0, yaw: 0, y: 0,
+    health: 100, kills: 0, room: null,
+    lastMoveAt: 0, lastShotAt: 0
   };
   players.set(socket.id, p);
-  socket.emit('welcome', { id: p.id, self: publicPlayer(p), players: [...players.values()].filter(q => q.id !== p.id).map(publicPlayer) });
-  socket.broadcast.emit('joined', publicPlayer(p));
-  sendStats(p);
+  joinPlayerRoom(socket, p, 'PUBLIC');
+
+  socket.on('joinRoom', data => {
+    if (!players.has(socket.id)) return;
+    joinPlayerRoom(socket, p, data && data.room);
+  });
 
   socket.on('move', data => {
     if (!data || !players.has(socket.id)) return;
     const now = Date.now();
     if (now - p.lastMoveAt < MOVE_INTERVAL_MS) return;
     p.lastMoveAt = now;
-
-    const requestedX = Number(data.x);
-    const requestedZ = Number(data.z);
+    const requestedX = Number(data.x), requestedZ = Number(data.z);
     if (!Number.isFinite(requestedX) || !Number.isFinite(requestedZ)) return;
-
-    const dx = requestedX - p.x;
-    const dz = requestedZ - p.z;
+    const dx = requestedX - p.x, dz = requestedZ - p.z;
     const distance = Math.hypot(dx, dz);
     const elapsedSeconds = Math.min((now - (p.lastAcceptedMoveAt || now - MOVE_INTERVAL_MS)) / 1000, 0.25);
     const maxStep = MAX_MOVE_SPEED * elapsedSeconds + MOVE_TOLERANCE;
     const scale = distance > maxStep ? maxStep / distance : 1;
     p.lastAcceptedMoveAt = now;
-    const nextX = p.x + dx * scale;
-    const nextZ = p.z + dz * scale;
-
-    // Desliza ao longo de paredes em vez de atravessar obstáculos.
+    const nextX = p.x + dx * scale, nextZ = p.z + dz * scale;
     const elevation = Number.isFinite(Number(data.y)) ? Math.max(0, Math.min(8.4, Number(data.y))) : p.y;
     if (!blocked(nextX, p.z, elevation)) p.x = nextX;
     if (!blocked(p.x, nextZ, elevation)) p.z = nextZ;
     if (Number.isFinite(Number(data.yaw))) p.yaw = Number(data.yaw);
     if (Number.isFinite(Number(data.y))) p.y = Math.max(0, Math.min(8.4, Number(data.y)));
-
-    io.emit('moved', publicPlayer(p));
+    io.to(p.room).emit('moved', publicPlayer(p));
   });
 
   socket.on('shoot', data => {
@@ -148,44 +158,33 @@ io.on('connection', socket => {
     p.lastShotAt = now;
     const yaw = Number(data && data.yaw);
     if (!Number.isFinite(yaw)) return;
-
-    const dirX = -Math.sin(yaw);
-    const dirZ = -Math.cos(yaw);
-    let target = null;
-    let closest = SHOT_RANGE;
-
+    const dirX = -Math.sin(yaw), dirZ = -Math.cos(yaw);
+    let target = null, closest = SHOT_RANGE;
     for (const other of players.values()) {
-      if (other.id === p.id) continue;
-      const vx = other.x - p.x;
-      const vz = other.z - p.z;
+      if (other.id === p.id || other.room !== p.room) continue;
+      const vx = other.x - p.x, vz = other.z - p.z;
       const along = vx * dirX + vz * dirZ;
       if (along <= 0 || along >= closest) continue;
       const lateral = Math.abs(vx * dirZ - vz * dirX);
-      if (lateral > SHOT_HALF_WIDTH) continue;
-      if (lineBlocked(p.x, p.z, other.x, other.z)) continue;
-      closest = along;
-      target = other;
+      if (lateral > SHOT_HALF_WIDTH || lineBlocked(p.x, p.z, other.x, other.z)) continue;
+      closest = along; target = other;
     }
-
     if (!target) return;
     target.health -= 25;
     if (target.health <= 0) {
-      p.kills += 1;
-      target.health = 100;
-      const spawn = findSpawn(target.id);
-      target.x = spawn.x;
-      target.z = spawn.z;
-      target.y = 0;
-      io.emit('respawned', publicPlayer(target));
+      p.kills += 1; target.health = 100;
+      const spawn = findSpawn(target.id, target.room);
+      target.x = spawn.x; target.z = spawn.z; target.y = 0;
+      io.to(p.room).emit('respawned', publicPlayer(target));
       sendStats(p);
     }
     sendStats(target);
-    io.emit('hit', { shooterId: p.id, targetId: target.id });
+    io.to(p.room).emit('hit', { shooterId: p.id, targetId: target.id });
   });
 
   socket.on('disconnect', () => {
     players.delete(socket.id);
-    io.emit('left', socket.id);
+    if (p.room) socket.to(p.room).emit('left', socket.id);
   });
 });
 
