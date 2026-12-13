@@ -45,6 +45,9 @@ const obstacleData=[[-10,-8,3,3],[8,-9,3,3],[-9,9,3,3],[9,8,3,3],[0,-13,5,2],[0,
 const surfaceTextures=new Map();
 const buildingData=[[-33,-32,12,10], [33,-32,12,10], [-33,32,12,10], [33,32,12,10], [0,-39,16,9]];
 const towerData=[[-20,-36],[20,-36],[-20,36],[20,36]];
+// Torres escaláveis: escada externa, passarela e plataforma superior.
+const climbTowers=[[-24,0],[24,0],[0,25]];
+let playerElevation=0;
 function makeSurfaceTexture(kind,color){
  const key=kind+':'+color;if(surfaceTextures.has(key))return surfaceTextures.get(key);
  const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');
@@ -66,7 +69,7 @@ function block(x,y,z,sx,sy,sz,color,surface='concrete'){
  const material=new THREE.MeshStandardMaterial({map:texture,roughness:surface==='metal'?.62:.92,metalness:surface==='metal'?.38:.04});
  const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);scene.add(m);return m
 }
-function collides(x,z){
+function collides(x,z,elevation=playerElevation){
  // Mantém o jogador dentro do perímetro fechado, com margem para o corpo.
  if(Math.abs(x)>47.65||Math.abs(z)>47.65)return true;
  const overlaps=(cx,cz,w,d,pad)=>Math.abs(x-cx)<w/2+pad&&Math.abs(z-cz)<d/2+pad;
@@ -74,7 +77,43 @@ function collides(x,z){
  if(obstacleData.some(([ox,oz,w,d])=>overlaps(ox,oz,w,d,.48)))return true;
  if(buildingData.some(([bx,bz,w,d])=>overlaps(bx,bz,w+1.25,d+1.25,.48)))return true;
  if(towerData.some(([tx,tz])=>overlaps(tx,tz,5.8,5.8,.5)))return true;
+ // O corpo das novas torres só bloqueia jogadores no nível do solo.
+ if(elevation<7.2&&climbTowers.some(([tx,tz])=>overlaps(tx,tz,4.8,4.8,.48)))return true;
  return false;
+}
+function buildClimbTowers(){
+ climbTowers.forEach(([x,z],index)=>{
+  const concrete=index%2?0x626b70:0x766b5e;
+  // Núcleo alto e plataforma de observação.
+  block(x,4,z,4,8,4,concrete,'concrete');
+  block(x,8.15,z,6.4,.5,6.4,0x292f32,'metal');
+  block(x,8.48,z,5.8,.12,5.8,0x53616a,'metal');
+  // Guarda-corpos deixam o topo legível e seguro visualmente.
+  block(x,9,z-2.85,6.1,1.1,.16,0x424b50,'metal');
+  block(x,9,z+2.85,6.1,1.1,.16,0x424b50,'metal');
+  block(x-2.85,9,z,.16,1.1,5.8,0x424b50,'metal');
+  block(x+2.85,9,z,.16,1.1,5.8,0x424b50,'metal');
+  // Escada em lance reto, com degraus progressivamente elevados.
+  for(let i=0;i<12;i++){
+   const stepZ=z+7.2-i*.52,stepY=.28+i*.66;
+   block(x+3.15,stepY,stepZ,1.55,.28,.62,0x77736b,'metal');
+   block(x+3.15,stepY+.18,stepZ,1.42,.08,.52,0x4c555a,'metal');
+  }
+  // Passarela de ligação entre a escada e o topo.
+  block(x+3.05,7.95,z+1.15,1.5,.3,1.8,0x59636a,'metal');
+  block(x+3.85,4.2,z+4.1,.12,8.2,.12,0x737b7d,'metal');
+  block(x+2.45,4.2,z+4.1,.12,8.2,.12,0x737b7d,'metal');
+ });
+}
+function towerElevationAt(x,z){
+ for(const [tx,tz] of climbTowers){
+  // Escada fica no lado leste da torre; subir é caminhar em direção ao núcleo.
+  const onStairs=Math.abs(x-(tx+3.15))<1.05&&z>=tz+1.0&&z<=tz+7.55;
+  if(onStairs)return Math.max(0,Math.min(7.8,(tz+7.55-z)/6.55*7.8));
+  // Plataforma: mantém altura enquanto o jogador permanece no piso superior.
+  if(Math.abs(x-tx)<3.05&&Math.abs(z-tz)<3.05&&playerElevation>6.8)return 7.8;
+ }
+ return 0;
 }
 function buildCityBlock(){
  const glass= new THREE.MeshStandardMaterial({color:0x25343a,metalness:.55,roughness:.24,emissive:0x21140d,emissiveIntensity:.22});
@@ -102,6 +141,7 @@ function buildCityBlock(){
   block(x,6.25,z,5.5,.5,5.5,0x292d30,'metal');
   block(x,7.2,z, .22,2.2,.22,0x77716a,'metal');
  });
+ buildClimbTowers();
 }
 function buildWeapon(){
  const group=new THREE.Group();group.userData.weapon=true;
@@ -189,12 +229,12 @@ function start(){
  obstacleData.forEach(([x,z,w,d],i)=>{block(x,.85,z,w,1.7,d,i%2?0x68747b:0x776b5e,'metal')});buildCityBlock();
  player=block(0,1,0,.65,2,.65,0x2476d2);player.visible=false;camera.position.set(0,1.65,0);buildWeapon();
  socket=io();socket.on('connect',()=>{score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
- socket.on('welcome',d=>{id=d.id;if(d.self){player.position.set(d.self.x,1,d.self.z)}d.players.forEach(addRemote);score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
+ socket.on('welcome',d=>{id=d.id;if(d.self){player.position.set(d.self.x,1+(d.self.y||0),d.self.z);playerElevation=d.self.y||0}d.players.forEach(addRemote);score.textContent='Online · Vida: '+health+' · Eliminações: '+kills});
  socket.on('joined',addRemote);
- socket.on('moved',p=>{if(p.id!==id&&remote[p.id])remote[p.id].position.set(p.x,1,p.z)});
+ socket.on('moved',p=>{if(p.id!==id&&remote[p.id])remote[p.id].position.set(p.x,1+(p.y||0),p.z)});
  socket.on('left',rid=>{if(remote[rid]){scene.remove(remote[rid]);delete remote[rid]}});
  socket.on('stats',d=>{health=d.health;kills=d.kills;score.textContent='Vida: '+health+' · Eliminações: '+kills});
- socket.on('respawned',p=>{if(p.id===id){player.position.set(p.x,1,p.z)}else if(remote[p.id]){remote[p.id].position.set(p.x,1,p.z)}});
+ socket.on('respawned',p=>{if(p.id===id){player.position.set(p.x,1+(p.y||0),p.z);playerElevation=p.y||0}else if(remote[p.id]){remote[p.id].position.set(p.x,1,p.z)}});
  socket.on('hit',d=>{if(d.targetId===id){document.body.style.filter='brightness(1.7)';setTimeout(()=>document.body.style.filter='',90)}});
  animate();
 }
@@ -207,10 +247,15 @@ function animate(){
  const now=performance.now();const deltaSeconds=lastFrameTime?Math.min((now-lastFrameTime)/1000,.05):1/60;lastFrameTime=now;
  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
  const speed=(keys.ShiftLeft?11.4:7.8)*deltaSeconds,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed;
- const nx=player.position.x+dx,nz=player.position.z+dz;if(!collides(nx,player.position.z))player.position.x=nx;if(!collides(player.position.x,nz))player.position.z=nz;
+ const nx=player.position.x+dx,nz=player.position.z+dz;
+ const currentElevation=player.position.y-1;
+ if(!collides(nx,player.position.z,currentElevation))player.position.x=nx;
+ if(!collides(player.position.x,nz,currentElevation))player.position.z=nz;
+ playerElevation=towerElevationAt(player.position.x,player.position.z);
+ player.position.y=1+playerElevation;
  const moving=f!==0||s!==0;const bob=moving?Math.sin(performance.now()*.012)*.035:0;const jump=performance.now()<jumpUntil?Math.sin((jumpUntil-performance.now())/380*Math.PI)*.45:0;
- camera.position.set(player.position.x,1.65+bob+jump,player.position.z);camera.rotation.set(pitch,yaw,0,'YXZ');const skyDome=scene.children.find(o=>o.userData.isSkyDome);if(skyDome)skyDome.position.copy(camera.position);
- if(socket?.connected&&performance.now()-lastMove>45){socket.emit('move',{x:player.position.x,z:player.position.z,yaw});lastMove=performance.now()}
+ camera.position.set(player.position.x,1.65+playerElevation+bob+jump,player.position.z);camera.rotation.set(pitch,yaw,0,'YXZ');const skyDome=scene.children.find(o=>o.userData.isSkyDome);if(skyDome)skyDome.position.copy(camera.position);
+ if(socket?.connected&&performance.now()-lastMove>45){socket.emit('move',{x:player.position.x,z:player.position.z,yaw,y:playerElevation});lastMove=performance.now()}
  if(fireHeld&&performance.now()-(window.lastMobileShot||0)>280){shoot();window.lastMobileShot=performance.now()}
  renderer.render(scene,camera)
 }
