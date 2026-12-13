@@ -958,6 +958,40 @@
       display: block;
     }
 
+    #respawn-countdown {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      pointer-events: none;
+      background: rgba(2, 6, 23, 0.24);
+      text-align: center;
+      text-shadow: 0 4px 22px rgba(0,0,0,.9);
+    }
+    #respawn-countdown.visible { display: flex; }
+    #respawn-countdown .respawn-label {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(1rem, 4vw, 1.5rem);
+      font-weight: 700;
+      letter-spacing: 4px;
+      color: #e0f2fe;
+    }
+    #respawn-countdown .respawn-number {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(5rem, 22vw, 10rem);
+      line-height: 1;
+      font-weight: 700;
+      color: #facc15;
+      animation: respawn-pop .35s ease-out;
+    }
+    @keyframes respawn-pop {
+      from { transform: scale(1.35); opacity: .35; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
     #mobile-fps-controls {
       position: fixed;
       inset: 0;
@@ -1184,6 +1218,12 @@
         <div class="ammo-num"><span id="ammo-cur">30</span><span style="font-size:1rem;color:#94a3b8;"> / <span id="ammo-max">30</span></span></div>
       </div>
     </div>
+  </div>
+
+  <div id="respawn-countdown" aria-live="assertive">
+    <div class="respawn-label">VOCÊ FOI ELIMINADO</div>
+    <div class="respawn-number" id="respawn-count-number">3</div>
+    <div class="respawn-label">REVIVENDO...</div>
   </div>
 
   <div id="mobile-fps-controls">
@@ -2522,6 +2562,18 @@
     function updatePlayer(dt) {
       if (!player.alive) {
         player.respawnTimer -= dt;
+        const countdown = document.getElementById('respawn-countdown');
+        const countNumber = document.getElementById('respawn-count-number');
+        if (countdown) countdown.classList.add('visible');
+        if (countNumber) {
+          const nextCount = Math.max(1, Math.ceil(player.respawnTimer));
+          if (countNumber.textContent !== String(nextCount)) {
+            countNumber.textContent = String(nextCount);
+            countNumber.style.animation = 'none';
+            void countNumber.offsetWidth;
+            countNumber.style.animation = '';
+          }
+        }
         if (player.respawnTimer <= 0) {
           player.alive = true;
           player.hp = player.maxHp;
@@ -2529,7 +2581,9 @@
           player.vel.set(0, 0, 0);
           player.sliding = false;
           player.ammoByWeapon[currentWeaponId] = WEAPONS[currentWeaponId].mag;
+          if (countdown) countdown.classList.remove('visible');
           updateHudVitals();
+          updateHudAmmo();
         }
         return;
       }
