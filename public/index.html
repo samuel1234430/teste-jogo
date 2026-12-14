@@ -3701,12 +3701,11 @@
           body.appendChild(card);
         });
       } else if (tabName === 'LOCKER') {
-        title.textContent = 'LOCKER • PERSONAGENS & SKINS';
+        title.textContent = 'LOCKER • PERSONAGENS';
         const switcher = document.createElement('div');
         switcher.className = 'locker-switcher';
         switcher.innerHTML = `
           <button type="button" data-locker-category="CHARACTERS" class="${lockerCategory === 'CHARACTERS' ? 'active' : ''}">PERSONAGENS</button>
-          <button type="button" data-locker-category="SKINS" class="${lockerCategory === 'SKINS' ? 'active' : ''}">SKINS</button>
           <button type="button" data-locker-category="WEAPONS" class="${lockerCategory === 'WEAPONS' ? 'active' : ''}">ARMAS</button>
         `;
         body.appendChild(switcher);
@@ -3731,13 +3730,10 @@
           });
         } else {
           const characterIds = ['hayato_blue','vanguard','pixel_rebel','pink_shadow'];
-          const skinIds = Object.keys(SKINS).filter(id => !characterIds.includes(id));
-          const ids = lockerCategory === 'CHARACTERS' ? characterIds : skinIds;
+          const ids = characterIds;
           const intro = document.createElement('div');
           intro.className = 'drawer-card';
-          intro.innerHTML = lockerCategory === 'CHARACTERS'
-            ? '<b style="color:#7dd3fc;">ESCOLHA SEU OPERADOR</b><div style="font-size:.75rem;color:#94a3b8;margin-top:4px;">Selecione o personagem que vai representar você no lobby e na partida.</div>'
-            : '<b style="color:#7dd3fc;">VISUAIS DISPONÍVEIS</b><div style="font-size:.75rem;color:#94a3b8;margin-top:4px;">Equipe uma aparência para seu operador.</div>';
+          intro.innerHTML = '<b style="color:#7dd3fc;">ESCOLHA SEU OPERADOR</b><div style="font-size:.75rem;color:#94a3b8;margin-top:4px;">Selecione o personagem que vai representar você no lobby e na partida.</div>';
           body.appendChild(intro);
           const grid = document.createElement('div');
           grid.className = 'locker-grid';
