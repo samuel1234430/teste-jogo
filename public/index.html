@@ -2283,10 +2283,10 @@
 
       setTextSafe('hud-map-label', m.name);
 
-      const isNaturalGrass = !['dustyard', 'neonfoundry'].includes(m.id);
+      const isNaturalGrass = m.id !== 'neonfoundry';
       const groundMat = new THREE.MeshStandardMaterial({
-        // Mapas de campo recebem textura de grama visível; mapas temáticos preservam seus pisos.
-        color: m.id === 'dustyard' ? 0xc69c6d : (m.id === 'neonfoundry' ? 0x2c384a : 0xffffff),
+        // Dustyard também recebe o gramado pixel art; somente Neon Foundry mantém piso industrial.
+        color: isNaturalGrass ? 0xffffff : 0x2c384a,
         map: isNaturalGrass ? grassColorTex : null,
         roughness: 1,
         metalness: m.id === 'neonfoundry' ? 0.35 : 0,
