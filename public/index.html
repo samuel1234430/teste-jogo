@@ -1989,10 +1989,9 @@
       roofA.position.set(x - w * 0.235, h + 1.05, z); roofA.rotation.z = -0.22; roofA.castShadow = true; roofA.receiveShadow = true; arenaGroup.add(roofA);
       const roofB = new THREE.Mesh(new THREE.BoxGeometry(w * 0.57, 0.42, d + 1.1), roofMat);
       roofB.position.set(x + w * 0.235, h + 1.05, z); roofB.rotation.z = 0.22; roofB.castShadow = true; roofB.receiveShadow = true; arenaGroup.add(roofB);
+      // Batentes decorativos sem colisão; a entrada fica totalmente aberta.
       createBoxObstacle(x - doorW / 2 - 0.12, 0, frontZ + 0.34, 0.24, doorH, 0.28, trimMat, false);
       createBoxObstacle(x + doorW / 2 + 0.12, 0, frontZ + 0.34, 0.24, doorH, 0.28, trimMat, false);
-      const door = new THREE.Mesh(new THREE.PlaneGeometry(doorW - 0.18, doorH - 0.12), new THREE.MeshStandardMaterial({ color: 0x242a31, roughness: 0.9 }));
-      door.position.set(x, doorH / 2, frontZ + 0.08); arenaGroup.add(door);
       for (const wx of [x - 4.1, x + 4.1]) {
         const frame = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.65, 0.16), trimMat);
         frame.position.set(wx, 2.55, frontZ + 0.34); arenaGroup.add(frame);
@@ -2173,15 +2172,15 @@
           const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 4.2), lineMat);
           dash.rotation.x = -Math.PI / 2; dash.position.set(0, 0.055, rz); arenaGroup.add(dash);
         }
-        createBoxObstacle(0, 0, 0, 9, 2.2, 6, containerMatA);
+        // Mantém a faixa central da avenida livre para circulação.
         createBoxObstacle(-18, 0, -14, 10, 3.2, 4.5, containerMatB);
         createBoxObstacle(18, 0, 14, 10, 3.2, 4.5, containerMatB);
         createBoxObstacle(-22, 0, 16, 4.5, 2.6, 9, containerMatA);
         createBoxObstacle(22, 0, -16, 4.5, 2.6, 9, containerMatB);
 
-        createBoxObstacle(-7, 0, -4, 2.2, 1.4, 2.2, crateMat);
-        createBoxObstacle(7, 0, 4, 2.2, 1.4, 2.2, crateMat);
-        createBoxObstacle(0, 2.2, 0, 2.4, 1.4, 2.4, crateMat);
+        // Caixas reposicionadas nas laterais, fora do asfalto.
+        createBoxObstacle(-13, 0, -4, 2.2, 1.4, 2.2, crateMat);
+        createBoxObstacle(13, 0, 4, 2.2, 1.4, 2.2, crateMat);
 
         // Casas residenciais exploráveis, com entrada aberta e janelas.
         const houseWallMat = new THREE.MeshStandardMaterial({ color: m.id === 'bunker' ? 0xc2b6a4 : 0xd8c39e, roughness: 0.9, bumpMap: brickBumpTex, bumpScale: 0.035 });
