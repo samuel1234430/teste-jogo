@@ -1833,10 +1833,12 @@
       const geometry = new THREE.BoxGeometry(width,height,depth);
       const uv = geometry.attributes.uv;
       const faceOrder = ['right','left','top','bottom','front','back'];
+      // BoxGeometry possui 4 vértices UV por face (24 no total), não 6.
+      // Usar 6 aqui sobrescrevia as faces seguintes e deformava a textura do personagem.
       for (let face=0; face<6; face++) {
         const r = uvRectPixels(faceRects[faceOrder[face]]);
-        for (let v=0; v<6; v++) {
-          const index=face*6+v, u0=uv.getX(index), v0=uv.getY(index);
+        for (let v=0; v<4; v++) {
+          const index=face*4+v, u0=uv.getX(index), v0=uv.getY(index);
           uv.setXY(index, r.u0 + u0*(r.u1-r.u0), r.v0 + v0*(r.v1-r.v0));
         }
       }
@@ -1977,7 +1979,8 @@
       currentSkinId = sk.id;
       // Skins enviadas são aplicadas como modelos 3D texturizados, não apenas recoloração.
       if (sk.textureUrl) {
-        [heroTorso, heroHeadGroup, armRGroup, armLGroup, legRMesh, legLMesh, heroGun].forEach(part => { if (part) part.visible = false; });
+        [heroTorso, heroHeadGroup, armRGroup, armLGroup, legRMesh, legLMesh].forEach(part => { if (part) part.visible = false; });
+        if (heroGun) heroGun.visible = true;
         Object.values(textureSkinModels).forEach(model => { model.visible = false; });
         const model = createTexturedPixelCharacter(sk.id);
         if (model && !model.parent) heroGroup.add(model);
