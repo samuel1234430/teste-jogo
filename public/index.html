@@ -417,6 +417,7 @@
       text-transform: uppercase;
     }
 
+    #skin-quick-dock { display: none !important; }
     #skin-quick-dock {
       position: absolute;
       left: 50%;
@@ -642,6 +643,20 @@
       background: rgba(30, 41, 72, 0.95);
       box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.5);
     }
+
+    .locker-switcher { display:flex; gap:8px; margin-bottom:10px; }
+    .locker-switcher button {
+      flex:1; padding:10px 8px; border-radius:7px; cursor:pointer;
+      border:1px solid rgba(125,211,252,.35); background:rgba(15,28,54,.9);
+      color:#cbd5e1; font:700 .82rem 'Chakra Petch',sans-serif;
+    }
+    .locker-switcher button.active { color:#071326; background:#facc15; border-color:#fde047; }
+    .locker-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .locker-item { min-height:88px; display:flex; flex-direction:column; justify-content:space-between; }
+    .locker-item .locker-item-name { font:700 .9rem 'Chakra Petch',sans-serif; color:#fff; }
+    .locker-item .locker-item-meta { color:#94a3b8; font-size:.68rem; margin-top:5px; }
+    .locker-item.selected .locker-item-name { color:#fde047; }
+    @media(max-width:520px) { .locker-grid { grid-template-columns:1fr; } }
 
     #chat-box {
       position: fixed;
@@ -3630,23 +3645,14 @@
       setTimeout(() => toast.classList.remove('show'), 2200);
     }
 
+    // A seleção de personagem e skins agora fica somente no LOCKER.
     function renderSkinDock() {
       const dock = document.getElementById('skin-quick-dock');
-      if (!dock) return;
-      dock.innerHTML = '';
-      Object.values(SKINS).forEach(sk => {
-        const chip = document.createElement('button');
-        chip.className = 'skin-chip' + (sk.id === currentSkinId ? ' active' : '');
-        const hexStr = '#' + sk.armorColor.toString(16).padStart(6, '0');
-        chip.innerHTML = `<span class="skin-swatch" style="background:${hexStr};"></span><span>${sk.name}</span>`;
-        chip.addEventListener('click', () => {
-          sfx.init();
-          applySkinToHero(sk.id);
-          showLobbyToast(`Skin equipada: ${sk.name}`);
-        });
-        dock.appendChild(chip);
-      });
+      if (dock) dock.innerHTML = '';
     }
+
+    let lockerCategory = 'CHARACTERS';
+
 
     function openDrawer(tabName) {
       const drawer = document.getElementById('lobby-drawer');
@@ -3690,64 +3696,72 @@
           body.appendChild(card);
         });
       } else if (tabName === 'LOCKER') {
-        title.textContent = 'LOCKER • SKINS & ARMAS';
-        const wepHeader = document.createElement('div');
-        wepHeader.style.cssText = 'font-size:0.75rem;font-weight:800;color:#7dd3fc;margin-bottom:4px;text-transform:uppercase;';
-        wepHeader.textContent = 'Arma Inicial do FPS';
-        body.appendChild(wepHeader);
+        title.textContent = 'LOCKER • PERSONAGENS & SKINS';
+        const switcher = document.createElement('div');
+        switcher.className = 'locker-switcher';
+        switcher.innerHTML = `
+          <button type="button" data-locker-category="CHARACTERS" class="${lockerCategory === 'CHARACTERS' ? 'active' : ''}">PERSONAGENS</button>
+          <button type="button" data-locker-category="SKINS" class="${lockerCategory === 'SKINS' ? 'active' : ''}">SKINS</button>
+          <button type="button" data-locker-category="WEAPONS" class="${lockerCategory === 'WEAPONS' ? 'active' : ''}">ARMAS</button>
+        `;
+        body.appendChild(switcher);
+        switcher.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+          lockerCategory = btn.dataset.lockerCategory;
+          openDrawer('LOCKER');
+        }));
 
-        Object.values(WEAPONS).forEach(w => {
-          const wCard = document.createElement('div');
-          wCard.className = 'drawer-card' + (w.id === currentWeaponId ? ' selected' : '');
-          wCard.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <b style="font-family:'Chakra Petch',sans-serif;">${w.name}</b>
-              <span style="font-size:0.74rem;color:#facc15;">DMG ${w.damage} • MAG ${w.mag}</span>
-            </div>
-          `;
-          wCard.addEventListener('click', () => {
-            switchWeapon(w.id);
-            showLobbyToast(`Arma selecionada: ${w.name}`);
-            openDrawer('LOCKER');
+        if (lockerCategory === 'WEAPONS') {
+          const intro = document.createElement('div');
+          intro.className = 'drawer-card';
+          intro.innerHTML = '<b style="color:#7dd3fc;">ARMA INICIAL DO FPS</b><div style="font-size:.75rem;color:#94a3b8;margin-top:4px;">Escolha o equipamento para entrar na partida.</div>';
+          body.appendChild(intro);
+          Object.values(WEAPONS).forEach(w => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'drawer-card' + (w.id === currentWeaponId ? ' selected' : '');
+            card.style.cssText = 'width:100%;text-align:left;color:#fff;';
+            card.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;"><b>' + w.name + '</b><span style="color:#facc15;font-size:.72rem;">DMG ' + w.damage + ' • MAG ' + w.mag + '</span></div>';
+            card.addEventListener('click', () => { switchWeapon(w.id); showLobbyToast('Arma selecionada: ' + w.name); openDrawer('LOCKER'); });
+            body.appendChild(card);
           });
-          body.appendChild(wCard);
-        });
-
-        const skinHeader = document.createElement('div');
-        skinHeader.style.cssText = 'font-size:0.75rem;font-weight:800;color:#7dd3fc;margin-top:8px;margin-bottom:4px;text-transform:uppercase;';
-        skinHeader.textContent = 'Skins do Personagem';
-        body.appendChild(skinHeader);
-
-        Object.values(SKINS).forEach(sk => {
-          const owned = unlockedSkins.has(sk.id);
-          const sCard = document.createElement('div');
-          sCard.className = 'drawer-card' + (sk.id === currentSkinId ? ' selected' : '');
-          sCard.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <b style="font-family:'Chakra Petch',sans-serif;">${sk.name}</b>
-              <span style="font-size:0.75rem;color:${owned ? '#4ade80' : '#38bdf8'};">${owned ? 'EQUIPADA / DISPONÍVEL' : sk.price + ' V'}</span>
-            </div>
-          `;
-          sCard.addEventListener('click', () => {
-            if (!owned) {
-              if (vBucks >= sk.price) {
+        } else {
+          const characterIds = ['vanguard','pixel_rebel','pink_shadow'];
+          const skinIds = Object.keys(SKINS).filter(id => !characterIds.includes(id));
+          const ids = lockerCategory === 'CHARACTERS' ? characterIds : skinIds;
+          const intro = document.createElement('div');
+          intro.className = 'drawer-card';
+          intro.innerHTML = lockerCategory === 'CHARACTERS'
+            ? '<b style="color:#7dd3fc;">ESCOLHA SEU OPERADOR</b><div style="font-size:.75rem;color:#94a3b8;margin-top:4px;">Selecione o personagem que vai representar você no lobby e na partida.</div>'
+            : '<b style="color:#7dd3fc;">VISUAIS DISPONÍVEIS</b><div style="font-size:.75rem;color:#94a3b8;margin-top:4px;">Equipe uma aparência para seu operador.</div>';
+          body.appendChild(intro);
+          const grid = document.createElement('div');
+          grid.className = 'locker-grid';
+          ids.forEach(id => {
+            const sk = SKINS[id];
+            if (!sk) return;
+            const owned = unlockedSkins.has(sk.id);
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'drawer-card locker-item' + (sk.id === currentSkinId ? ' selected' : '');
+            card.style.cssText = 'width:100%;text-align:left;color:#fff;';
+            const color = '#' + sk.armorColor.toString(16).padStart(6,'0');
+            card.innerHTML = '<span class="locker-item-name"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:' + color + ';margin-right:7px;"></span>' + sk.name + '</span><span class="locker-item-meta">' + (sk.id === currentSkinId ? 'EQUIPADO ✓' : (owned ? 'DISPONÍVEL' : sk.price + ' V')) + '</span>';
+            card.addEventListener('click', () => {
+              if (!owned) {
+                if (vBucks < sk.price) { showLobbyToast('Saldo V insuficiente'); return; }
                 vBucks -= sk.price;
                 unlockedSkins.add(sk.id);
                 const vbEl = document.getElementById('lobby-vbucks');
                 if (vbEl) vbEl.textContent = vBucks;
-                applySkinToHero(sk.id);
-                showLobbyToast(`Skin desbloqueada e equipada: ${sk.name}`);
-              } else {
-                showLobbyToast('Saldo V insuficiente');
               }
-            } else {
               applySkinToHero(sk.id);
-              showLobbyToast(`Skin equipada: ${sk.name}`);
-            }
-            openDrawer('LOCKER');
+              showLobbyToast((owned ? 'Equipado: ' : 'Desbloqueado e equipado: ') + sk.name);
+              openDrawer('LOCKER');
+            });
+            grid.appendChild(card);
           });
-          body.appendChild(sCard);
-        });
+          body.appendChild(grid);
+        }
       } else if (tabName === 'COMPETE') {
         title.textContent = 'MULTIPLAYER & SALAS';
         const mpBox = document.createElement('div');
@@ -3874,6 +3888,7 @@
           const d = document.getElementById('lobby-drawer');
           if (d) d.classList.add('hidden');
         } else {
+          if (name === 'LOCKER') lockerCategory = 'CHARACTERS';
           openDrawer(name);
         }
       });
