@@ -1668,6 +1668,44 @@
     const grassColorTex = createGrassTexture();
     const grassBumpTex = createProceduralBumpTexture('#777777', '#333333', 73);
 
+    // Touceiras 3D inspiradas na referência: lâminas altas, finas e cruzadas.
+    // InstancedMesh mantém o custo baixo mesmo com milhares de folhas.
+    function addRealGrass(group, bounds, tuftCount) {
+      const bladeGeo = new THREE.PlaneGeometry(0.105, 0.72, 1, 2);
+      bladeGeo.translate(0, 0.36, 0);
+      const bladeMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff, side: THREE.DoubleSide, roughness: 0.92,
+        metalness: 0, vertexColors: true
+      });
+      const count = Math.max(0, tuftCount | 0);
+      for (let crossed = 0; crossed < 2; crossed++) {
+        const blades = new THREE.InstancedMesh(bladeGeo, bladeMat, count);
+        blades.frustumCulled = false;
+        const dummy = new THREE.Object3D();
+        let seed = 92821 + crossed * 1777 + count;
+        const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+        const color = new THREE.Color();
+        for (let i = 0; i < count; i++) {
+          const x = bounds.minX + rand() * (bounds.maxX - bounds.minX);
+          const z = bounds.minZ + rand() * (bounds.maxZ - bounds.minZ);
+          const height = 0.48 + rand() * 0.58;
+          dummy.position.set(x, 0.035, z);
+          dummy.rotation.set((rand() - 0.5) * 0.16, rand() * Math.PI + crossed * Math.PI / 2, (rand() - 0.5) * 0.14);
+          dummy.scale.set(0.72 + rand() * 0.8, height, 0.72 + rand() * 0.8);
+          dummy.updateMatrix();
+          blades.setMatrixAt(i, dummy.matrix);
+          const hue = 0.245 + rand() * 0.055;
+          const sat = 0.48 + rand() * 0.34;
+          const light = 0.19 + rand() * 0.2;
+          color.setHSL(hue, sat, light);
+          blades.setColorAt(i, color);
+        }
+        blades.instanceMatrix.needsUpdate = true;
+        if (blades.instanceColor) blades.instanceColor.needsUpdate = true;
+        group.add(blades);
+      }
+    }
+
     // Texturas de cor procedurais e leves: sem downloads externos e compatíveis com celular.
     function createSurfaceColorTexture(kind, seed) {
       const c = document.createElement('canvas');
@@ -2252,7 +2290,20 @@
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), groundMat);
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
+
       arenaGroup.add(ground);
+
+      // Grama com volume real, em touceiras semelhantes à imagem enviada.
+      // Evita espalhar folhas sobre a avenida asfaltada.
+      const grassTufts = isMobile ? 900 : 2600;
+      if (m.id === 'redline') {
+        addRealGrass(arenaGroup, { minX: -21, maxX: -14, minZ: -52, maxZ: 52 }, Math.floor(grassTufts * 0.42));
+        addRealGrass(arenaGroup, { minX: 14, maxX: 21, minZ: -52, maxZ: 52 }, Math.floor(grassTufts * 0.42));
+      } else if (isNaturalGrass) {
+        // Faixas laterais deixam a avenida central e as calçadas livres.
+        addRealGrass(arenaGroup, { minX: -64, maxX: -14, minZ: -64, maxZ: 64 }, Math.floor(grassTufts * 0.5));
+        addRealGrass(arenaGroup, { minX: 14, maxX: 64, minZ: -64, maxZ: 64 }, Math.floor(grassTufts * 0.5));
+      }
 
       const wallMat = new THREE.MeshStandardMaterial({
         color: m.id === 'bunker' ? 0x8d4a3b : 0x6b7280,
