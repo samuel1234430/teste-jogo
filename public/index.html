@@ -1326,7 +1326,7 @@
       playGunshot(classId) {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        if (classId === 'hunter') {
+        if (classId === 'sidearm') {
           this.noiseBurst(now, 0.28, 920, 0.34, 'bandpass');
           this.noiseBurst(now, 0.14, 210, 0.28, 'lowpass');
         } else if (classId === 'vince') {
@@ -1488,7 +1488,7 @@
 
     const WEAPONS = {
       triggerman: { id: 'triggerman', name: 'M4A1 TACTICAL [1]', mag: 30, fireInterval: 0.105, damage: 27, headshotMult: 1.75, spread: 0.011, recoilPitch: 0.016, recoilYaw: 0.008, auto: true },
-      hunter: { id: 'hunter', name: 'L96A1 SNIPER [2]', mag: 5, fireInterval: 0.78, damage: 95, headshotMult: 2.0, spread: 0.001, recoilPitch: 0.055, recoilYaw: 0.014, auto: false },
+      sidearm: { id: 'sidearm', name: 'GLOCK 18 PISTOL [2]', mag: 17, fireInterval: 0.19, damage: 25, headshotMult: 1.8, spread: 0.009, recoilPitch: 0.026, recoilYaw: 0.012, auto: false },
       runngun: { id: 'runngun', name: 'MP5 SMG [3]', mag: 36, fireInterval: 0.072, damage: 19, headshotMult: 1.6, spread: 0.018, recoilPitch: 0.011, recoilYaw: 0.011, auto: true },
       vince: { id: 'vince', name: 'M870 SHOTGUN [4]', mag: 8, fireInterval: 0.56, damage: 24, pellets: 7, headshotMult: 1.5, spread: 0.055, recoilPitch: 0.048, recoilYaw: 0.02, auto: false }
     };
@@ -2444,7 +2444,7 @@
       upperAccent.position.set(0, 0.042, -0.02);
       weaponBodyGroup.add(upperAccent);
 
-      const barrelLen = w.id === 'hunter' ? 0.68 : (w.id === 'runngun' ? 0.24 : 0.50);
+      const barrelLen = w.id === 'sidearm' ? 0.19 : (w.id === 'runngun' ? 0.24 : 0.50);
       const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, barrelLen, 12), gunMetalMat);
       barrel.rotation.x = Math.PI / 2;
       barrel.position.set(0, 0.022, -0.2 - barrelLen / 2);
@@ -2454,19 +2454,21 @@
       muzzleBrake.position.set(0, 0.022, -0.2 - barrelLen);
       weaponBodyGroup.add(muzzleBrake);
 
-      const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.075, 0.31), camoMat);
-      handguard.position.set(0, 0.015, -0.32);
-      weaponBodyGroup.add(handguard);
-      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.115, 0.24), camoMat);
-      stock.position.set(0, -0.025, 0.29);
-      weaponBodyGroup.add(stock);
+      if (w.id !== 'sidearm') {
+        const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.075, 0.31), camoMat);
+        handguard.position.set(0, 0.015, -0.32);
+        weaponBodyGroup.add(handguard);
+        const stock = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.115, 0.24), camoMat);
+        stock.position.set(0, -0.025, 0.29);
+        weaponBodyGroup.add(stock);
+      }
 
       const grip = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.13, 0.07), polymerMat);
       grip.rotation.x = 0.28;
       grip.position.set(0, -0.095, 0.09);
       weaponBodyGroup.add(grip);
 
-      const magHeight = w.id === 'hunter' ? 0.11 : (w.id === 'runngun' ? 0.22 : 0.17);
+      const magHeight = w.id === 'sidearm' ? 0.15 : (w.id === 'runngun' ? 0.22 : 0.17);
       const mag = new THREE.Mesh(new THREE.BoxGeometry(0.058, magHeight, 0.09), polymerMat);
       mag.rotation.x = -0.14;
       mag.position.set(0, -0.04 - magHeight / 2, -0.08);
@@ -2487,16 +2489,14 @@
         weaponBodyGroup.add(camoSide);
       }
 
-      if (w.id === 'hunter') {
-        const scopeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.34, 16), gunMetalMat);
-        scopeTube.rotation.x = Math.PI / 2;
-        scopeTube.position.set(0, 0.088, -0.02);
-        const lens = new THREE.Mesh(
-          new THREE.CircleGeometry(0.028, 16),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-        );
-        lens.position.set(0, 0.088, 0.151);
-        weaponBodyGroup.add(scopeTube, lens);
+      if (w.id === 'sidearm') {
+        const slide = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.052, 0.28), gunMetalMat);
+        slide.position.set(0, 0.055, -0.025);
+        const frontSight = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.025), polymerMat);
+        frontSight.position.set(0, 0.09, -0.145);
+        const rearSight = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.018, 0.025), polymerMat);
+        rearSight.position.set(0, 0.09, 0.095);
+        weaponBodyGroup.add(slide, frontSight, rearSight);
       } else {
         const holoBase = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.022, 0.08), polymerMat);
         holoBase.position.set(0, 0.056, -0.02);
@@ -2622,7 +2622,7 @@
       botGunGroup.position.set(-0.18, -0.04, 0.42);
       const botReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.52), gunMat);
       const botBarrel = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.02, 0.022, bWeaponId === 'hunter' ? 0.65 : 0.36, 10),
+        new THREE.CylinderGeometry(0.02, 0.022, bWeaponId === 'sidearm' ? 0.65 : 0.36, 10),
         gunMat
       );
       botBarrel.rotation.x = Math.PI / 2;
@@ -2989,7 +2989,7 @@
       stepDist: 0,
       ammoByWeapon: {
         triggerman: 30,
-        hunter: 5,
+        sidearm: 17,
         runngun: 36,
         vince: 8
       }
@@ -3201,7 +3201,7 @@
           player.sliding = false;
         }
       } else {
-        const maxSpeed = currentWeaponId === 'runngun' ? 13.4 : (currentWeaponId === 'hunter' ? 10.6 : 11.8);
+        const maxSpeed = currentWeaponId === 'runngun' ? 13.4 : (currentWeaponId === 'sidearm' ? 10.6 : 11.8);
         const accel = player.grounded ? 72 : 24;
         const targetVx = wishX * maxSpeed;
         const targetVz = wishZ * maxSpeed;
@@ -3463,7 +3463,7 @@
       const maxMag = WEAPONS[currentWeaponId].mag;
       if (player.ammoByWeapon[currentWeaponId] >= maxMag) return;
       player.reloading = true;
-      player.reloadTimer = currentWeaponId === 'hunter' ? 1.45 : 1.05;
+      player.reloadTimer = currentWeaponId === 'sidearm' ? 0.9 : 1.05;
       sfx.playReload();
     }
 
@@ -4150,11 +4150,9 @@
       if (e.button === 2) {
         const ch = document.getElementById('crosshair');
         if (ch) ch.classList.add('aiming');
-        if (currentWeaponId === 'hunter') {
-          player.scoped = !player.scoped;
-          const sc = document.getElementById('scope-vignette');
-          if (sc) sc.classList.toggle('scoped', player.scoped);
-        }
+        player.scoped = false;
+        const sc = document.getElementById('scope-vignette');
+        if (sc) sc.classList.remove('scoped');
       }
     });
 
@@ -4197,7 +4195,7 @@
           reloadWeapon();
         }
         if (e.code === 'Digit1') switchWeapon('triggerman');
-        if (e.code === 'Digit2') switchWeapon('hunter');
+        if (e.code === 'Digit2') switchWeapon('sidearm');
         if (e.code === 'Digit3') switchWeapon('runngun');
         if (e.code === 'Digit4') switchWeapon('vince');
       }
