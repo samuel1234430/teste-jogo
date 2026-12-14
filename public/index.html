@@ -2156,6 +2156,23 @@
         createBoxObstacle(-56, 0, 0, 2, 8, 112, wallMat);
         createBoxObstacle(56, 0, 0, 2, 8, 112, wallMat);
 
+        // Avenida central asfaltada com calçadas, faixas e sinalização.
+        const streetMat = new THREE.MeshStandardMaterial({ color: 0x30343a, roughness: 0.96 });
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0x85898a, roughness: 0.9 });
+        const lineMat = new THREE.MeshStandardMaterial({ color: 0xe8dfbd, roughness: 0.8, emissive: 0x29251a });
+        const edgeLineMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.8 });
+        const avenue = new THREE.Mesh(new THREE.PlaneGeometry(14, 104), streetMat);
+        avenue.rotation.x = -Math.PI / 2; avenue.position.set(0, 0.035, 0); avenue.receiveShadow = true; arenaGroup.add(avenue);
+        for (const sx of [-9.2, 9.2]) {
+          const sidewalk = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 104), curbMat);
+          sidewalk.rotation.x = -Math.PI / 2; sidewalk.position.set(sx, 0.045, 0); sidewalk.receiveShadow = true; arenaGroup.add(sidewalk);
+          const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 104), edgeLineMat);
+          edge.rotation.x = -Math.PI / 2; edge.position.set(sx < 0 ? -7.05 : 7.05, 0.052, 0); arenaGroup.add(edge);
+        }
+        for (let rz = -47; rz <= 47; rz += 9) {
+          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 4.2), lineMat);
+          dash.rotation.x = -Math.PI / 2; dash.position.set(0, 0.055, rz); arenaGroup.add(dash);
+        }
         createBoxObstacle(0, 0, 0, 9, 2.2, 6, containerMatA);
         createBoxObstacle(-18, 0, -14, 10, 3.2, 4.5, containerMatB);
         createBoxObstacle(18, 0, 14, 10, 3.2, 4.5, containerMatB);
