@@ -810,6 +810,32 @@
       background: #ef4444;
     }
 
+    .damage-number {
+      position: fixed;
+      z-index: 40;
+      pointer-events: none;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 25px;
+      line-height: 1;
+      font-weight: 900;
+      color: #ffe45c;
+      -webkit-text-stroke: 1px #261b08;
+      text-shadow: 0 2px 5px rgba(0,0,0,.95), 0 0 10px rgba(255,190,40,.65);
+      transform: translate(-50%, -50%);
+      animation: damageNumberFloat .78s ease-out forwards;
+      white-space: nowrap;
+    }
+    .damage-number.headshot {
+      color: #ff5555;
+      font-size: 29px;
+      text-shadow: 0 2px 5px rgba(0,0,0,.95), 0 0 12px rgba(255,45,45,.8);
+    }
+    @keyframes damageNumberFloat {
+      0% { opacity: 0; margin-top: 8px; scale: .75; }
+      12% { opacity: 1; scale: 1.12; }
+      100% { opacity: 0; margin-top: -58px; scale: .95; }
+    }
+
     #damage-flash {
       position: fixed;
       inset: 0;
@@ -3514,6 +3540,21 @@
       setTimeout(() => fpsGroup.remove(spark), 90);
     }
 
+    function spawnDamageNumber(worldPoint, amount, isHeadshot = false) {
+      if (!worldPoint || !camera) return;
+      const projected = worldPoint.clone().project(camera);
+      if (projected.z < -1 || projected.z > 1) return;
+      const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+      const el = document.createElement('div');
+      el.className = 'damage-number' + (isHeadshot ? ' headshot' : '');
+      el.textContent = String(Math.round(amount));
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 820);
+    }
+
     function showHitmarker(isHeadshot) {
       const hm = document.getElementById('hitmarker');
       if (!hm) return;
@@ -3625,6 +3666,8 @@
         if (hitBot) {
           const dmg = wep.damage * (isHead ? wep.headshotMult : 1);
           hitBot.hp -= dmg;
+          const damagePoint = new THREE.Vector3(hitBot.pos.x, hitBot.pos.y + (isHead ? 2.12 : 1.15), hitBot.pos.z);
+          spawnDamageNumber(damagePoint, dmg, isHead);
           showHitmarker(isHead);
           if (hitBot.hp <= 0 && hitBot.alive) {
             hitBot.alive = false;
