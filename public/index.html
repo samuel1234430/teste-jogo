@@ -2295,7 +2295,7 @@
 
       // Grama com volume real, em touceiras semelhantes à imagem enviada.
       // Evita espalhar folhas sobre a avenida asfaltada.
-      const grassTufts = isMobile ? 900 : 2600;
+      const grassTufts = isMobileDevice ? 900 : 2600;
       if (m.id === 'redline') {
         addRealGrass(arenaGroup, { minX: -21, maxX: -14, minZ: -52, maxZ: 52 }, Math.floor(grassTufts * 0.42));
         addRealGrass(arenaGroup, { minX: 14, maxX: 21, minZ: -52, maxZ: 52 }, Math.floor(grassTufts * 0.42));
