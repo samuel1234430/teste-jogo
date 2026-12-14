@@ -1668,8 +1668,7 @@
     const grassColorTex = createGrassTexture();
     const grassBumpTex = createProceduralBumpTexture('#777777', '#333333', 73);
 
-    // Touceiras 3D inspiradas na referência: lâminas altas, finas e cruzadas.
-    // InstancedMesh mantém o custo baixo mesmo com milhares de folhas.
+
     function addRealGrass(group, bounds, tuftCount) {
       const bladeGeo = new THREE.PlaneGeometry(0.105, 0.72, 1, 2);
       bladeGeo.translate(0, 0.36, 0);
@@ -2293,17 +2292,6 @@
 
       arenaGroup.add(ground);
 
-      // Grama com volume real, em touceiras semelhantes à imagem enviada.
-      // Evita espalhar folhas sobre a avenida asfaltada.
-      const grassTufts = isMobileDevice ? 900 : 2600;
-      if (m.id === 'redline') {
-        addRealGrass(arenaGroup, { minX: -21, maxX: -14, minZ: -52, maxZ: 52 }, Math.floor(grassTufts * 0.42));
-        addRealGrass(arenaGroup, { minX: 14, maxX: 21, minZ: -52, maxZ: 52 }, Math.floor(grassTufts * 0.42));
-      } else if (isNaturalGrass) {
-        // Faixas laterais deixam a avenida central e as calçadas livres.
-        addRealGrass(arenaGroup, { minX: -64, maxX: -14, minZ: -64, maxZ: 64 }, Math.floor(grassTufts * 0.5));
-        addRealGrass(arenaGroup, { minX: 14, maxX: 64, minZ: -64, maxZ: 64 }, Math.floor(grassTufts * 0.5));
-      }
 
       const wallMat = new THREE.MeshStandardMaterial({
         color: m.id === 'bunker' ? 0x8d4a3b : 0x6b7280,
