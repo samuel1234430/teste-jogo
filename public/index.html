@@ -1981,9 +1981,25 @@
       createBoxObstacle(x - w / 2 + t / 2, 0, z, t, h, d, wallMat);
       createBoxObstacle(x + w / 2 - t / 2, 0, z, t, h, d, wallMat);
       const frontZ = z + d / 2 - t / 2;
-      const sideW = (w - doorW) / 2;
-      createBoxObstacle(x - (doorW / 2 + sideW / 2), 0, frontZ, sideW, h, t, wallMat);
-      createBoxObstacle(x + (doorW / 2 + sideW / 2), 0, frontZ, sideW, h, t, wallMat);
+      // Frente dividida em painéis para criar janelas realmente vazadas na parede.
+      const doorEdge = doorW / 2;
+      const windowWidth = 2.05, windowHeight = 1.65, windowCenterY = 2.55;
+      const windowCenters = [-4.1, 4.1];
+      const windowBottom = windowCenterY - windowHeight / 2;
+      const windowTop = windowCenterY + windowHeight / 2;
+      // Paredes laterais da porta, interrompidas nas aberturas das janelas.
+      for (const side of [-1, 1]) {
+        const center = side * 4.1;
+        const innerEdge = side * (Math.abs(center) - windowWidth / 2);
+        const outerEdge = side * (Math.abs(center) + windowWidth / 2);
+        const doorSide = side * doorEdge;
+        const outerWallCenter = (side * w / 2 + outerEdge) / 2;
+        const innerWallCenter = (innerEdge + doorSide) / 2;
+        createBoxObstacle(x + outerWallCenter, 0, frontZ, Math.abs(side * w / 2 - outerEdge), h, t, wallMat);
+        createBoxObstacle(x + innerWallCenter, 0, frontZ, Math.abs(innerEdge - doorSide), h, t, wallMat);
+        createBoxObstacle(x + center, 0, frontZ, windowWidth, windowBottom, t, wallMat);
+        createBoxObstacle(x + center, windowTop, frontZ, windowWidth, h - windowTop, t, wallMat);
+      }
       createBoxObstacle(x, doorH, frontZ, doorW, h - doorH, t, wallMat);
       // Telhado de duas águas: duas partes alinhadas no mesmo cume, sem sobreposição torta.
       const roofRise = 2.35;
@@ -2003,11 +2019,11 @@
       createBoxObstacle(x + doorW / 2 + 0.12, 0, frontZ + 0.34, 0.24, doorH, 0.28, trimMat, false);
       for (const wx of [x - 4.1, x + 4.1]) {
         const frame = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.65, 0.16), trimMat);
-        frame.position.set(wx, 2.55, frontZ + 0.34); arenaGroup.add(frame);
+        frame.position.set(wx, 2.55, frontZ + 0.02); arenaGroup.add(frame);
         const pane = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.32, 0.08), glassMat);
-        pane.position.set(wx, 2.55, frontZ + 0.24); arenaGroup.add(pane);
+        pane.position.set(wx, 2.55, frontZ - 0.03); arenaGroup.add(pane);
         const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.32, 0.1), trimMat);
-        mullion.position.set(wx, 2.55, frontZ + 0.17); arenaGroup.add(mullion);
+        mullion.position.set(wx, 2.55, frontZ - 0.09); arenaGroup.add(mullion);
       }
     }
 
