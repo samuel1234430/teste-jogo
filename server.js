@@ -10,7 +10,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (_, res) => res.json({ ok: true, game: 'nex-strike' }));
 
 const players = new Map();
-const WORLD_LIMIT = 67.65;
+const WORLD_LIMIT = 85.65;
 const PLAYER_RADIUS = 0.45;
 const MOVE_INTERVAL_MS = 45;
 const MAX_MOVE_SPEED = 18.5;
