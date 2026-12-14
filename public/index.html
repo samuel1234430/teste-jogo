@@ -2283,6 +2283,31 @@
 
       setTextSafe('hud-map-label', m.name);
 
+      // Caminhões cenográficos com colisão para criar cobertura e dar escala ao mapa.
+      const addTruck = (x, z, color = 0x2563a6, rotation = 0) => {
+        const truck = new THREE.Group();
+        const cargoMat = new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0.18, bumpMap: metalBumpTex, bumpScale: 0.025 });
+        const cabMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.48, metalness: 0.32 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x20252b, roughness: 0.9 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x4b8298, roughness: 0.22, metalness: 0.2 });
+        const cargo = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.25, 7.2), cargoMat);
+        cargo.position.set(0, 2.15, 1.0); cargo.castShadow = true; cargo.receiveShadow = true; truck.add(cargo);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(3.65, 3.05, 3.0), cabMat);
+        cab.position.set(0, 2.05, -4.25); cab.castShadow = true; truck.add(cab);
+        const windshield = new THREE.Mesh(new THREE.BoxGeometry(3.15, 1.05, 0.08), glassMat);
+        windshield.position.set(0, 2.65, -5.78); truck.add(windshield);
+        const bumper = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.42, 0.28), darkMat);
+        bumper.position.set(0, 0.72, -5.82); truck.add(bumper);
+        for (const wx of [-2.12, 2.12]) for (const wz of [-4.15, 1.2, 4.0]) {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.38, 12), darkMat);
+          wheel.rotation.z = Math.PI / 2; wheel.position.set(wx, 0.72, wz); wheel.castShadow = true; truck.add(wheel);
+        }
+        truck.position.set(x, 0, z); truck.rotation.y = rotation; arenaGroup.add(truck);
+        // Colisões aproximadas dos dois volumes principais do veículo.
+        addColliderBox(x - 2.15, 0, z - 5.9, x + 2.15, 3.8, z - 2.55);
+        addColliderBox(x - 2.35, 0, z - 2.65, x + 2.35, 4.0, z + 4.8);
+      };
+
       const isNaturalGrass = m.id !== 'neonfoundry';
       const groundMat = new THREE.MeshStandardMaterial({
         // Dustyard também recebe o gramado pixel art; somente Neon Foundry mantém piso industrial.
@@ -2294,7 +2319,7 @@
         bumpScale: isNaturalGrass ? 0.045 : 0.07
       });
 
-      const ground = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), groundMat);
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(170, 170), groundMat);
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
 
@@ -2345,12 +2370,12 @@
         const truckMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.58, metalness: 0.35 });
         const tireMat = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.95 });
 
-        const road = new THREE.Mesh(new THREE.PlaneGeometry(25, 112), asphaltMat);
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(25, 150), asphaltMat);
         road.rotation.x = -Math.PI / 2; road.position.set(0, 0.018, 0); road.receiveShadow = true; arenaGroup.add(road);
-        createBoxObstacle(-17, 0, 0, 8, 0.22, 112, grassMat, false);
-        createBoxObstacle(17, 0, 0, 8, 0.22, 112, grassMat, false);
-        createBoxObstacle(-13, 0, 0, 1.8, 0.28, 112, sidewalkMat, false);
-        createBoxObstacle(13, 0, 0, 1.8, 0.28, 112, sidewalkMat, false);
+        createBoxObstacle(-17, 0, 0, 8, 0.22, 150, grassMat, false);
+        createBoxObstacle(17, 0, 0, 8, 0.22, 150, grassMat, false);
+        createBoxObstacle(-13, 0, 0, 1.8, 0.28, 150, sidewalkMat, false);
+        createBoxObstacle(13, 0, 0, 1.8, 0.28, 150, sidewalkMat, false);
 
         // Galpão vermelho à esquerda, com porta de garagem e telhado inclinado em blocos.
         createBoxObstacle(-30, 0, -20, 24, 9, 32, redWallMat);
@@ -2394,11 +2419,15 @@
         const houseGlassMat = new THREE.MeshStandardMaterial({ color: 0x4f91a8, roughness: 0.22, metalness: 0.25, emissive: 0x102a35 });
         createWalkableHouse(43, -42, houseWallMat, houseRoofMat, houseTrimMat, houseGlassMat);
 
+        // Caminhões estacionados nas laterais, sem bloquear a avenida.
+        addTruck(-24, -43, 0x1e3a5f, 0);
+        addTruck(24, 42, 0x9a3412, Math.PI);
+
         // Limites externos do cenário.
-        createBoxObstacle(0, 0, -56, 112, 8, 2, wallMat);
-        createBoxObstacle(0, 0, 56, 112, 8, 2, wallMat);
-        createBoxObstacle(-56, 0, 0, 2, 8, 112, wallMat);
-        createBoxObstacle(56, 0, 0, 2, 8, 112, wallMat);
+        createBoxObstacle(0, 0, -76, 152, 8, 2, wallMat);
+        createBoxObstacle(0, 0, 76, 152, 8, 2, wallMat);
+        createBoxObstacle(-76, 0, 0, 2, 8, 152, wallMat);
+        createBoxObstacle(76, 0, 0, 2, 8, 152, wallMat);
       } else {
         createBoxObstacle(0, 0, -56, 112, 8, 2, wallMat);
         createBoxObstacle(0, 0, 56, 112, 8, 2, wallMat);
@@ -2410,15 +2439,15 @@
         const curbMat = new THREE.MeshStandardMaterial({ color: 0x85898a, roughness: 0.9 });
         const lineMat = new THREE.MeshStandardMaterial({ color: 0xe8dfbd, roughness: 0.8, emissive: 0x29251a });
         const edgeLineMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.8 });
-        const avenue = new THREE.Mesh(new THREE.PlaneGeometry(14, 104), streetMat);
+        const avenue = new THREE.Mesh(new THREE.PlaneGeometry(14, 144), streetMat);
         avenue.rotation.x = -Math.PI / 2; avenue.position.set(0, 0.035, 0); avenue.receiveShadow = true; arenaGroup.add(avenue);
         for (const sx of [-9.2, 9.2]) {
-          const sidewalk = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 104), curbMat);
+          const sidewalk = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 144), curbMat);
           sidewalk.rotation.x = -Math.PI / 2; sidewalk.position.set(sx, 0.045, 0); sidewalk.receiveShadow = true; arenaGroup.add(sidewalk);
-          const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 104), edgeLineMat);
+          const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 144), edgeLineMat);
           edge.rotation.x = -Math.PI / 2; edge.position.set(sx < 0 ? -7.05 : 7.05, 0.052, 0); arenaGroup.add(edge);
         }
-        for (let rz = -47; rz <= 47; rz += 9) {
+        for (let rz = -67; rz <= 67; rz += 9) {
           const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 4.2), lineMat);
           dash.rotation.x = -Math.PI / 2; dash.position.set(0, 0.055, rz); arenaGroup.add(dash);
         }
@@ -2440,6 +2469,10 @@
         createWalkableHouse(-43, 0, houseWallMat, houseRoofMat, houseTrimMat, houseGlassMat);
 
         createWalkableHouse(43, 0, houseWallMat, houseRoofMat, houseTrimMat, houseGlassMat);
+
+        // Caminhões nas áreas laterais, mantendo a avenida central livre.
+        addTruck(-27, -43, 0x1e3a5f, 0);
+        addTruck(27, 43, 0x9a3412, Math.PI);
 
         // Coberturas adicionais visíveis e sólidas: muros, galpões e barricadas.
         // createBoxObstacle registra os mesmos volumes para colisão de jogadores,
