@@ -2252,6 +2252,24 @@
       }
     }
 
+
+    function addColorfulResidentialDistrict(spots) {
+      const palette = [
+        [0xd6c6a8, 0x713f32], [0xc6d5df, 0x354b68], [0xe0b879, 0x8b4b32],
+        [0xb8c9a5, 0x465d3a], [0xd8b9c8, 0x70445b], [0xc9c3e2, 0x514b80],
+        [0xe1d7bd, 0x59636b], [0xb9d6d0, 0x356b70], [0xd0b18e, 0x65452e],
+        [0xc5cbd4, 0x48515f]
+      ];
+      spots.forEach(([x, z], index) => {
+        const [wallColor, roofColor] = palette[index % palette.length];
+        const wall = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.9, bumpMap: brickBumpTex, bumpScale: 0.035 });
+        const roof = new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.88 });
+        const trim = new THREE.MeshStandardMaterial({ color: 0x51483d, roughness: 0.82 });
+        const glass = new THREE.MeshStandardMaterial({ color: 0x4f91a8, roughness: 0.22, metalness: 0.25, emissive: 0x102a35 });
+        createWalkableHouse(x, z, wall, roof, trim, glass);
+      });
+    }
+
     function buildMap(mapId) {
       const m = MAPS[mapId] || MAPS.dustyard;
       currentMapId = m.id;
@@ -2417,7 +2435,7 @@
         const houseRoofMat = new THREE.MeshStandardMaterial({ color: 0x713f32, roughness: 0.88 });
         const houseTrimMat = new THREE.MeshStandardMaterial({ color: 0x51483d, roughness: 0.82 });
         const houseGlassMat = new THREE.MeshStandardMaterial({ color: 0x4f91a8, roughness: 0.22, metalness: 0.25, emissive: 0x102a35 });
-        createWalkableHouse(43, -42, houseWallMat, houseRoofMat, houseTrimMat, houseGlassMat);
+        addColorfulResidentialDistrict([[-52,-52],[0,-58],[52,-52],[-58,-15],[58,-15],[-58,25],[58,25],[-40,58],[10,58],[52,58]]);
 
         // Caminhões estacionados nas laterais, sem bloquear a avenida.
         addTruck(-24, -43, 0x1e3a5f, 0);
@@ -2466,9 +2484,7 @@
         const houseRoofMat = new THREE.MeshStandardMaterial({ color: m.id === 'neonfoundry' ? 0x334155 : 0x713f32, roughness: 0.86, metalness: 0.12 });
         const houseTrimMat = new THREE.MeshStandardMaterial({ color: 0x51483d, roughness: 0.82 });
         const houseGlassMat = new THREE.MeshStandardMaterial({ color: 0x4f91a8, roughness: 0.22, metalness: 0.25, emissive: 0x102a35 });
-        createWalkableHouse(-43, 0, houseWallMat, houseRoofMat, houseTrimMat, houseGlassMat);
-
-        createWalkableHouse(43, 0, houseWallMat, houseRoofMat, houseTrimMat, houseGlassMat);
+        addColorfulResidentialDistrict([[-52,-52],[0,-58],[52,-52],[-58,-15],[58,-15],[-58,25],[58,25],[-40,58],[10,58],[52,58]]);
 
         // Caminhões nas áreas laterais, mantendo a avenida central livre.
         addTruck(-27, -43, 0x1e3a5f, 0);
