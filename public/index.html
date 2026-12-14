@@ -2435,6 +2435,7 @@
       camoTex.wrapS = camoTex.wrapT = THREE.RepeatWrapping;
       camoTex.colorSpace = THREE.SRGBColorSpace;
       const camoMat = new THREE.MeshStandardMaterial({ map: camoTex, roughness: 0.52, metalness: 0.28 });
+      const barrelLen = w.id === 'sidearm' ? 0.19 : (w.id === 'runngun' ? 0.24 : 0.50);
 
       if (w.id === 'sidearm') {
         // Pistola tática futurista baseada na referência enviada: ferrolho metálico,
@@ -2528,7 +2529,6 @@
         upperAccent.position.set(0, 0.042, -0.02);
         weaponBodyGroup.add(upperAccent);
 
-        const barrelLen = w.id === 'runngun' ? 0.24 : 0.50;
         const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, barrelLen, 12), gunMetalMat);
         barrel.rotation.x = Math.PI / 2;
         barrel.position.set(0, 0.022, -0.2 - barrelLen / 2);
