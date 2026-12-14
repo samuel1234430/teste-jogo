@@ -1973,6 +1973,36 @@
       ramps.push({ x, z, w, d, heightTop, axis, dirSign });
     }
 
+    // Casas exploráveis: paredes separadas deixam a entrada livre e registram colisões reais.
+    function createWalkableHouse(x, z, wallMat, roofMat, trimMat, glassMat) {
+      const w = 13, d = 12, h = 5.2, t = 0.55, doorW = 2.35, doorH = 3.35;
+      createBoxObstacle(x, 0, z, w, 0.22, d, trimMat, false);
+      createBoxObstacle(x, 0, z - d / 2 + t / 2, w, h, t, wallMat);
+      createBoxObstacle(x - w / 2 + t / 2, 0, z, t, h, d, wallMat);
+      createBoxObstacle(x + w / 2 - t / 2, 0, z, t, h, d, wallMat);
+      const frontZ = z + d / 2 - t / 2;
+      const sideW = (w - doorW) / 2;
+      createBoxObstacle(x - (doorW / 2 + sideW / 2), 0, frontZ, sideW, h, t, wallMat);
+      createBoxObstacle(x + (doorW / 2 + sideW / 2), 0, frontZ, sideW, h, t, wallMat);
+      createBoxObstacle(x, doorH, frontZ, doorW, h - doorH, t, wallMat);
+      const roofA = new THREE.Mesh(new THREE.BoxGeometry(w * 0.57, 0.42, d + 1.1), roofMat);
+      roofA.position.set(x - w * 0.235, h + 1.05, z); roofA.rotation.z = -0.22; roofA.castShadow = true; roofA.receiveShadow = true; arenaGroup.add(roofA);
+      const roofB = new THREE.Mesh(new THREE.BoxGeometry(w * 0.57, 0.42, d + 1.1), roofMat);
+      roofB.position.set(x + w * 0.235, h + 1.05, z); roofB.rotation.z = 0.22; roofB.castShadow = true; roofB.receiveShadow = true; arenaGroup.add(roofB);
+      createBoxObstacle(x - doorW / 2 - 0.12, 0, frontZ + 0.34, 0.24, doorH, 0.28, trimMat, false);
+      createBoxObstacle(x + doorW / 2 + 0.12, 0, frontZ + 0.34, 0.24, doorH, 0.28, trimMat, false);
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(doorW - 0.18, doorH - 0.12), new THREE.MeshStandardMaterial({ color: 0x242a31, roughness: 0.9 }));
+      door.position.set(x, doorH / 2, frontZ + 0.08); arenaGroup.add(door);
+      for (const wx of [x - 4.1, x + 4.1]) {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.65, 0.16), trimMat);
+        frame.position.set(wx, 2.55, frontZ + 0.34); arenaGroup.add(frame);
+        const pane = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.32, 0.08), glassMat);
+        pane.position.set(wx, 2.55, frontZ + 0.24); arenaGroup.add(pane);
+        const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.32, 0.1), trimMat);
+        mullion.position.set(wx, 2.55, frontZ + 0.17); arenaGroup.add(mullion);
+      }
+    }
+
     function buildMap(mapId) {
       const m = MAPS[mapId] || MAPS.dustyard;
       currentMapId = m.id;
@@ -2108,6 +2138,13 @@
           addColliderBox(cx - 0.38, 0, cz - 0.38, cx + 0.38, 1.15, cz + 0.38);
         }
 
+        // Casas residenciais exploráveis no quarteirão lateral.
+        const houseWallMat = new THREE.MeshStandardMaterial({ color: 0xd6c6a8, roughness: 0.9, bumpMap: brickBumpTex, bumpScale: 0.035 });
+        const houseRoofMat = new THREE.MeshStandardMaterial({ color: 0x713f32, roughness: 0.88 });
+        const houseTrimMat = new THREE.MeshStandardMaterial({ color: 0x51483d, roughness: 0.82 });
+        const houseGlassMat = new THREE.MeshStandardMaterial({ color: 0x4f91a8, roughness: 0.22, metalness: 0.25, emissive: 0x102a35 });
+        createWalkableHouse(43, -42, houseWallMat, houseRoofMat, houseTrimMat, houseGlassMat);
+
         // Limites externos do cenário.
         createBoxObstacle(0, 0, -56, 112, 8, 2, wallMat);
         createBoxObstacle(0, 0, 56, 112, 8, 2, wallMat);
@@ -2128,6 +2165,15 @@
         createBoxObstacle(-7, 0, -4, 2.2, 1.4, 2.2, crateMat);
         createBoxObstacle(7, 0, 4, 2.2, 1.4, 2.2, crateMat);
         createBoxObstacle(0, 2.2, 0, 2.4, 1.4, 2.4, crateMat);
+
+        // Casas residenciais exploráveis, com entrada aberta e janelas.
+        const houseWallMat = new THREE.MeshStandardMaterial({ color: m.id === 'bunker' ? 0xc2b6a4 : 0xd8c39e, roughness: 0.9, bumpMap: brickBumpTex, bumpScale: 0.035 });
+        const houseRoofMat = new THREE.MeshStandardMaterial({ color: m.id === 'neonfoundry' ? 0x334155 : 0x713f32, roughness: 0.86, metalness: 0.12 });
+        const houseTrimMat = new THREE.MeshStandardMaterial({ color: 0x51483d, roughness: 0.82 });
+        const houseGlassMat = new THREE.MeshStandardMaterial({ color: 0x4f91a8, roughness: 0.22, metalness: 0.25, emissive: 0x102a35 });
+        createWalkableHouse(-43, 0, houseWallMat, houseRoofMat, houseTrimMat, houseGlassMat);
+
+        createWalkableHouse(43, 0, houseWallMat, houseRoofMat, houseTrimMat, houseGlassMat);
 
         // Coberturas adicionais visíveis e sólidas: muros, galpões e barricadas.
         // createBoxObstacle registra os mesmos volumes para colisão de jogadores,
