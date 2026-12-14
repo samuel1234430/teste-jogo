@@ -2018,8 +2018,17 @@
       createBoxObstacle(x - doorW / 2 - 0.12, 0, frontZ + 0.34, 0.24, doorH, 0.28, trimMat, false);
       createBoxObstacle(x + doorW / 2 + 0.12, 0, frontZ + 0.34, 0.24, doorH, 0.28, trimMat, false);
       for (const wx of [x - 4.1, x + 4.1]) {
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.65, 0.16), trimMat);
-        frame.position.set(wx, 2.55, frontZ + 0.02); arenaGroup.add(frame);
+        const frameParts = [
+          [2.05, 0.16, wx, 3.295],
+          [2.05, 0.16, wx, 1.805],
+          [0.16, 1.32, wx - 0.945, 2.55],
+          [0.16, 1.32, wx + 0.945, 2.55]
+        ];
+        for (const [fw, fh, fx, fy] of frameParts) {
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.16), trimMat);
+          bar.position.set(fx, fy, frontZ + 0.02);
+          arenaGroup.add(bar);
+        }
         const pane = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.32, 0.08), glassMat);
         pane.position.set(wx, 2.55, frontZ - 0.03); arenaGroup.add(pane);
         const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.32, 0.1), trimMat);
