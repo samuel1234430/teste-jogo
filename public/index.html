@@ -2520,6 +2520,75 @@
         const magazine = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.11, 0.075), polymerMat);
         magazine.position.set(0, -0.09, 0.09);
         weaponBodyGroup.add(magazine);
+      } else if (w.id === 'runngun') {
+        // SMG futurista com acabamento vermelho/ciano baseado na referência enviada.
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x27333d, roughness: 0.38, metalness: 0.72 });
+        const redMat = new THREE.MeshStandardMaterial({ color: 0xd83b50, roughness: 0.42, metalness: 0.48 });
+        const cyanMat = new THREE.MeshStandardMaterial({ color: 0x42d9d4, roughness: 0.4, metalness: 0.42 });
+        const blackMat = new THREE.MeshStandardMaterial({ color: 0x101820, roughness: 0.72, metalness: 0.18 });
+        const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.49), bodyMat);
+        receiver.position.set(0, 0.018, -0.015);
+        weaponBodyGroup.add(receiver);
+        const upperShell = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.075, 0.37), redMat);
+        upperShell.position.set(0, 0.105, -0.035);
+        weaponBodyGroup.add(upperShell);
+        const cyanSide = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.075, 0.31), cyanMat);
+        cyanSide.position.set(0.05, 0.025, -0.045);
+        weaponBodyGroup.add(cyanSide);
+        const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.12, 16), redMat);
+        muzzle.rotation.x = Math.PI / 2;
+        muzzle.position.set(0, 0.025, -0.32);
+        weaponBodyGroup.add(muzzle);
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.017, 0.27, 12), gunMetalMat);
+        barrel.rotation.x = Math.PI / 2;
+        barrel.position.set(0, 0.025, -0.19);
+        weaponBodyGroup.add(barrel);
+        const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.025, 0.36), blackMat);
+        topRail.position.set(0, 0.158, -0.015);
+        weaponBodyGroup.add(topRail);
+        for (let n = 0; n < 7; n++) {
+          const railTooth = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.012, 0.018), gunMetalMat);
+          railTooth.position.set(0, 0.177, -0.17 + n * 0.05);
+          weaponBodyGroup.add(railTooth);
+        }
+        const mag = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.40, 0.105), blackMat);
+        mag.position.set(0, -0.225, -0.105);
+        mag.rotation.x = -0.08;
+        weaponBodyGroup.add(mag);
+        for (let n = 0; n < 5; n++) {
+          const magRidge = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.012, 0.11), gunMetalMat);
+          magRidge.position.set(0, -0.11 - n * 0.065, -0.105);
+          weaponBodyGroup.add(magRidge);
+        }
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.19, 0.105), redMat);
+        grip.position.set(0, -0.13, 0.13);
+        grip.rotation.x = -0.20;
+        weaponBodyGroup.add(grip);
+        const gripPanel = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.14, 0.075), blackMat);
+        gripPanel.position.set(0.04, -0.13, 0.13);
+        gripPanel.rotation.x = -0.20;
+        weaponBodyGroup.add(gripPanel);
+        const triggerGuard = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.014, 0.15), gunMetalMat);
+        triggerGuard.position.set(0, -0.095, 0.015);
+        const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.06, 0.018), redMat);
+        trigger.position.set(0, -0.075, -0.005);
+        weaponBodyGroup.add(triggerGuard, trigger);
+        const foregrip = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.22, 12), blackMat);
+        foregrip.position.set(0, -0.14, -0.235);
+        weaponBodyGroup.add(foregrip);
+        const stockTop = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, 0.25), redMat);
+        stockTop.position.set(0, 0.045, 0.32);
+        weaponBodyGroup.add(stockTop);
+        const stockLower = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.035, 0.29), redMat);
+        stockLower.position.set(0, -0.075, 0.32);
+        weaponBodyGroup.add(stockLower);
+        const stockButt = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.045), redMat);
+        stockButt.position.set(0, -0.015, 0.45);
+        weaponBodyGroup.add(stockButt);
+        const ledMat = new THREE.MeshStandardMaterial({ color: 0x55fff0, emissive: 0x18b9b2, emissiveIntensity: 1.1 });
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.018, 0.065), ledMat);
+        led.position.set(-0.05, 0.015, 0.045);
+        weaponBodyGroup.add(led);
       } else {
         const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.105, 0.43), camoMat);
         receiver.castShadow = true;
