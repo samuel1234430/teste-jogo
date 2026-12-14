@@ -1426,6 +1426,7 @@
     // ==================== GAME DATA & STATE ====================
     const SKINS = {
       vanguard: { id: 'vanguard', name: 'Vanguard Recon', armorColor: 0xb91c1c, accentColor: 0x38bdf8, pantsColor: 0x1e3a8a, visorColor: 0x38bdf8, price: 0 },
+      hayato_blue: { id: 'hayato_blue', name: 'Hayato Azul', armorColor: 0x0647a5, accentColor: 0x8cff18, pantsColor: 0x0647a5, visorColor: 0x8cff18, shirtColor: 0x0647a5, hatColor: 0x0647a5, hairColor: 0x101018, skinColor: 0xe9c2b1, detailColor: 0x8cff18, textureUrl: 'data:image/png;base64,${B64TOKEN}', price: 0 },
       ghost: { id: 'ghost', name: 'Night Ops Ghost', armorColor: 0x1e293b, accentColor: 0x22c55e, pantsColor: 0x0f172a, visorColor: 0x4ade80, price: 600 },
       solar: { id: 'solar', name: 'Solar Warden', armorColor: 0xd97706, accentColor: 0xfacc15, pantsColor: 0x78350f, visorColor: 0xfef08a, price: 800 },
       cyber: { id: 'cyber', name: 'Cyber Striker', armorColor: 0x6d28d9, accentColor: 0xf472b6, pantsColor: 0x312e81, visorColor: 0xe879f9, price: 1200 },
@@ -1490,12 +1491,12 @@
 
     const SQUAD_MODES = ['DUO - FILL', 'SOLO', 'SQUAD - FILL', 'CUSTOM 1V5'];
 
-    let currentSkinId = 'vanguard';
+    let currentSkinId = 'hayato_blue';
     let currentMapId = 'dustyard';
     let currentWeaponId = 'triggerman';
     let squadIndex = 0;
     let vBucks = 950;
-    let unlockedSkins = new Set(['vanguard']);
+    let unlockedSkins = new Set(['vanguard', 'hayato_blue']);
     let mode = 'LOBBY';
     let emoteTimer = 0;
 
@@ -1858,10 +1859,11 @@
       const model=new THREE.Group();
       const headFaces={right:[0,8,8,8],left:[16,8,8,8],top:[8,0,8,8],bottom:[16,0,8,8],front:[8,8,8,8],back:[24,8,8,8]};
       const bodyFaces={right:[16,20,4,12],left:[28,20,4,12],top:[20,16,8,4],bottom:[28,16,8,4],front:[20,20,8,12],back:[32,20,8,12]};
-      const rightArm={right:[40,20,4,12],left:[52,20,4,12],top:[44,16,4,4],bottom:[48,16,4,4],front:[44,20,4,12],back:[48,20,4,12]};
-      const leftArm={right:[32,52,4,12],left:[44,52,4,12],top:[36,48,4,4],bottom:[40,48,4,4],front:[36,52,4,12],back:[40,52,4,12]};
-      const rightLeg={right:[0,20,4,12],left:[8,20,4,12],top:[4,16,4,4],bottom:[8,16,4,4],front:[4,20,4,12],back:[8,20,4,12]};
-      const leftLeg={right:[16,52,4,12],left:[24,52,4,12],top:[20,48,4,4],bottom:[24,48,4,4],front:[20,52,4,12],back:[24,52,4,12]};
+      // Mapeamento clássico correto da skin Minecraft 64x64 (braços e pernas esquerdo/direito).
+      const rightArm={right:[40,20,4,12],left:[48,20,4,12],top:[44,16,4,4],bottom:[48,16,4,4],front:[44,20,4,12],back:[52,20,4,12]};
+      const leftArm={right:[32,52,4,12],left:[40,52,4,12],top:[36,48,4,4],bottom:[40,48,4,4],front:[36,52,4,12],back:[44,52,4,12]};
+      const rightLeg={right:[0,20,4,12],left:[8,20,4,12],top:[4,16,4,4],bottom:[8,16,4,4],front:[4,20,4,12],back:[12,20,4,12]};
+      const leftLeg={right:[16,52,4,12],left:[24,52,4,12],top:[20,48,4,4],bottom:[24,48,4,4],front:[20,52,4,12],back:[28,52,4,12]};
       const unit=1/16;
       function part(name,w,h,d,faces,x,y,z) {
         const mesh=makeSkinBox(w*unit,h*unit,d*unit,faces,mat);
@@ -1980,7 +1982,7 @@
       // Skins enviadas são aplicadas como modelos 3D texturizados, não apenas recoloração.
       if (sk.textureUrl) {
         [heroTorso, heroHeadGroup, armRGroup, armLGroup, legRMesh, legLMesh].forEach(part => { if (part) part.visible = false; });
-        if (heroGun) heroGun.visible = true;
+        if (heroGun) heroGun.visible = false;
         Object.values(textureSkinModels).forEach(model => { model.visible = false; });
         const model = createTexturedPixelCharacter(sk.id);
         if (model && !model.parent) heroGroup.add(model);
@@ -3728,7 +3730,7 @@
             body.appendChild(card);
           });
         } else {
-          const characterIds = ['vanguard','pixel_rebel','pink_shadow'];
+          const characterIds = ['hayato_blue','vanguard','pixel_rebel','pink_shadow'];
           const skinIds = Object.keys(SKINS).filter(id => !characterIds.includes(id));
           const ids = lockerCategory === 'CHARACTERS' ? characterIds : skinIds;
           const intro = document.createElement('div');
