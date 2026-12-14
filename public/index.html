@@ -1488,8 +1488,8 @@
 
     const WEAPONS = {
       triggerman: { id: 'triggerman', name: 'M4A1 TACTICAL [1]', mag: 30, fireInterval: 0.105, damage: 27, headshotMult: 1.75, spread: 0.011, recoilPitch: 0.016, recoilYaw: 0.008, auto: true },
-      sidearm: { id: 'sidearm', name: 'GLOCK 18 PISTOL [2]', mag: 17, fireInterval: 0.19, damage: 25, headshotMult: 1.8, spread: 0.009, recoilPitch: 0.026, recoilYaw: 0.012, auto: false },
-      runngun: { id: 'runngun', name: 'MP5 SMG [3]', mag: 36, fireInterval: 0.072, damage: 19, headshotMult: 1.6, spread: 0.018, recoilPitch: 0.011, recoilYaw: 0.011, auto: true },
+      runngun: { id: 'runngun', name: 'MP5 SMG [2]', mag: 36, fireInterval: 0.072, damage: 19, headshotMult: 1.6, spread: 0.018, recoilPitch: 0.011, recoilYaw: 0.011, auto: true },
+      sidearm: { id: 'sidearm', name: 'GLOCK 18 PISTOL [3]', mag: 17, fireInterval: 0.19, damage: 25, headshotMult: 1.8, spread: 0.009, recoilPitch: 0.026, recoilYaw: 0.012, auto: false },
       vince: { id: 'vince', name: 'M870 SHOTGUN [4]', mag: 8, fireInterval: 0.56, damage: 24, pellets: 7, headshotMult: 1.5, spread: 0.055, recoilPitch: 0.048, recoilYaw: 0.02, auto: false }
     };
 
@@ -4333,8 +4333,8 @@
           reloadWeapon();
         }
         if (e.code === 'Digit1') switchWeapon('triggerman');
-        if (e.code === 'Digit2') switchWeapon('sidearm');
-        if (e.code === 'Digit3') switchWeapon('runngun');
+        if (e.code === 'Digit2') switchWeapon('runngun');
+        if (e.code === 'Digit3') switchWeapon('sidearm');
         if (e.code === 'Digit4') switchWeapon('vince');
       }
     });
