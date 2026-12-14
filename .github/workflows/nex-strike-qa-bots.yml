@@ -1,0 +1,29 @@
+# QA-only automation; targets the isolated Render staging service, never production.
+name: NEX STRIKE QA bots
+
+on:
+  push:
+    branches:
+      - fix/gameplay-first-pass
+    paths:
+      - 'server.js'
+      - 'scripts/test-bots.js'
+      - 'package.json'
+      - '.github/workflows/nex-strike-qa-bots.yml'
+  workflow_dispatch:
+
+jobs:
+  multiplayer-bots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Run four QA bots against isolated Render staging
+        run: npm run test:bots -- https://nex-strike-qa.onrender.com 4 30000
