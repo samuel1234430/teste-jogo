@@ -1609,6 +1609,39 @@
 
     const brickBumpTex = createProceduralBumpTexture('#8c4a3c', '#3d1e18', 37);
 
+    // Textura de gramado: mistura de tons naturais e pequenos fios de grama,
+    // em vez de usar apenas uma cor lisa com relevo de terra.
+    function createGrassTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#315d2b'; g.fillRect(0, 0, 256, 256);
+      let seed = 73129;
+      const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      for (let i = 0; i < 5200; i++) {
+        const x = rand() * 256, y = rand() * 256;
+        const shade = Math.floor(48 + rand() * 65);
+        g.fillStyle = `rgba(${shade},${Math.floor(shade * 1.55)},${Math.floor(shade * 0.55)},0.48)`;
+        g.fillRect(x, y, 1 + rand() * 2.2, 1 + rand() * 2.2);
+      }
+      for (let i = 0; i < 1450; i++) {
+        const x = rand() * 256, y = rand() * 256;
+        const len = 3 + rand() * 9;
+        const hue = 82 + Math.floor(rand() * 38);
+        g.strokeStyle = `hsla(${hue},${35 + Math.floor(rand() * 35)}%,${24 + Math.floor(rand() * 24)}%,0.78)`;
+        g.lineWidth = 0.7 + rand() * 1.1;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rand() - 0.5) * 4, y - len); g.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 1);
+      tex.colorSpace = THREE.SRGBColorSpace || tex.colorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+    const grassColorTex = createGrassTexture();
+    const grassBumpTex = createProceduralBumpTexture('#777777', '#333333', 73);
+
     // Texturas de cor procedurais e leves: sem downloads externos e compatíveis com celular.
     function createSurfaceColorTexture(kind, seed) {
       const c = document.createElement('canvas');
@@ -2179,13 +2212,15 @@
 
       setTextSafe('hud-map-label', m.name);
 
+      const isNaturalGrass = !['dustyard', 'neonfoundry'].includes(m.id);
       const groundMat = new THREE.MeshStandardMaterial({
-        // Gramado como piso padrão; preserva o solo arenoso e industrial dos mapas temáticos.
-        color: m.id === 'dustyard' ? 0xc69c6d : (m.id === 'neonfoundry' ? 0x2c384a : 0x477a3d),
-        roughness: 0.94,
-        metalness: m.id === 'neonfoundry' ? 0.35 : 0.02,
-        bumpMap: groundBumpTex,
-        bumpScale: 0.07
+        // Mapas de campo recebem textura de grama visível; mapas temáticos preservam seus pisos.
+        color: m.id === 'dustyard' ? 0xc69c6d : (m.id === 'neonfoundry' ? 0x2c384a : 0xffffff),
+        map: isNaturalGrass ? grassColorTex : null,
+        roughness: 1,
+        metalness: m.id === 'neonfoundry' ? 0.35 : 0,
+        bumpMap: isNaturalGrass ? grassBumpTex : groundBumpTex,
+        bumpScale: isNaturalGrass ? 0.045 : 0.07
       });
 
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), groundMat);
@@ -2229,7 +2264,7 @@
         // Rua principal de asfalto com calçadas e faixas laterais de grama.
         const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x292d32, roughness: 0.96 });
         const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x777b76, roughness: 0.92 });
-        const grassMat = new THREE.MeshStandardMaterial({ color: 0x526b3c, roughness: 1 });
+        const grassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: grassColorTex, bumpMap: grassBumpTex, bumpScale: 0.045, roughness: 1 });
         const redWallMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.82, bumpMap: brickBumpTex, bumpScale: 0.045 });
         const redRoofMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.86 });
         const doorMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.72, metalness: 0.18 });
