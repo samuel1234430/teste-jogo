@@ -1985,10 +1985,19 @@
       createBoxObstacle(x - (doorW / 2 + sideW / 2), 0, frontZ, sideW, h, t, wallMat);
       createBoxObstacle(x + (doorW / 2 + sideW / 2), 0, frontZ, sideW, h, t, wallMat);
       createBoxObstacle(x, doorH, frontZ, doorW, h - doorH, t, wallMat);
-      const roofA = new THREE.Mesh(new THREE.BoxGeometry(w * 0.57, 0.42, d + 1.1), roofMat);
-      roofA.position.set(x - w * 0.235, h + 1.05, z); roofA.rotation.z = -0.22; roofA.castShadow = true; roofA.receiveShadow = true; arenaGroup.add(roofA);
-      const roofB = new THREE.Mesh(new THREE.BoxGeometry(w * 0.57, 0.42, d + 1.1), roofMat);
-      roofB.position.set(x + w * 0.235, h + 1.05, z); roofB.rotation.z = 0.22; roofB.castShadow = true; roofB.receiveShadow = true; arenaGroup.add(roofB);
+      // Telhado de duas águas: duas partes alinhadas no mesmo cume, sem sobreposição torta.
+      const roofRise = 2.35;
+      const roofAngle = Math.atan2(roofRise, w / 2);
+      const roofSlopeLength = Math.hypot(w / 2, roofRise) + 0.18;
+      const roofY = h + roofRise / 2 + 0.12;
+      const roofA = new THREE.Mesh(new THREE.BoxGeometry(roofSlopeLength, 0.32, d + 1.2), roofMat);
+      roofA.position.set(x - w / 4, roofY, z);
+      roofA.rotation.z = roofAngle;
+      roofA.castShadow = true; roofA.receiveShadow = true; arenaGroup.add(roofA);
+      const roofB = new THREE.Mesh(new THREE.BoxGeometry(roofSlopeLength, 0.32, d + 1.2), roofMat);
+      roofB.position.set(x + w / 4, roofY, z);
+      roofB.rotation.z = -roofAngle;
+      roofB.castShadow = true; roofB.receiveShadow = true; arenaGroup.add(roofB);
       // Batentes decorativos sem colisão; a entrada fica totalmente aberta.
       createBoxObstacle(x - doorW / 2 - 0.12, 0, frontZ + 0.34, 0.24, doorH, 0.28, trimMat, false);
       createBoxObstacle(x + doorW / 2 + 0.12, 0, frontZ + 0.34, 0.24, doorH, 0.28, trimMat, false);
