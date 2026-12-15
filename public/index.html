@@ -1269,7 +1269,9 @@
       background:rgba(255,255,255,.08); color:#fff; padding:7px 11px;
       font-weight:700; cursor:pointer;
     }
-    .mode-select-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .mode-room-label { display:block; margin:0 0 6px; color:#bae6fd; font-size:.72rem; font-weight:800; letter-spacing:.8px; }
+    .mode-room-input { width:100%; min-height:44px; margin-bottom:14px; padding:9px 12px; border:1px solid rgba(125,211,252,.45); border-radius:8px; background:rgba(2,8,23,.8); color:#fff; font-weight:700; letter-spacing:1px; text-transform:uppercase; }
+    .mode-select-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
     .mode-choice {
       position:relative; min-height:190px; overflow:hidden;
       display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start;
@@ -1280,6 +1282,9 @@
     }
     .mode-choice:nth-child(2) {
       background:linear-gradient(155deg,rgba(124,58,237,.58),rgba(15,23,42,.97) 72%);
+    }
+    .mode-choice:nth-child(3) {
+      background:linear-gradient(155deg,rgba(185,28,28,.68),rgba(15,23,42,.97) 72%);
     }
     .mode-choice:hover,.mode-choice:focus-visible {
       transform:translateY(-3px); border-color:#facc15;
@@ -1369,6 +1374,8 @@
           <span>SELECIONAR MODO</span>
           <button id="mode-select-close" type="button">FECHAR ✕</button>
         </div>
+        <label class="mode-room-label" for="mode-room-code">CÓDIGO DA SALA PARA JOGAR COM AMIGOS</label>
+        <input id="mode-room-code" class="mode-room-input" type="text" maxlength="14" value="SALA-01" autocomplete="off" placeholder="EX: AMIGOS01">
         <div class="mode-select-grid">
           <button class="mode-choice" id="mode-choice-solo" type="button">
             <span class="mode-choice-icon">⚔️</span>
@@ -1379,6 +1386,11 @@
             <span class="mode-choice-icon">🌐</span>
             <span class="mode-choice-title">MULTIPLAYER</span>
             <span class="mode-choice-desc">Entre em uma sala e jogue com outros jogadores.</span>
+          </button>
+          <button class="mode-choice" id="mode-choice-tdm" type="button">
+            <span class="mode-choice-icon">🛡️</span>
+            <span class="mode-choice-title">MATA-MATA EM EQUIPE</span>
+            <span class="mode-choice-desc">Azul contra vermelho. Junte seus amigos na mesma sala e dispute até 30 abates.</span>
           </button>
         </div>
         <div class="mode-select-note">Escolha como deseja jogar no SIGMAS FIRE.</div>
@@ -1475,6 +1487,12 @@
       <div id="mp-roster-list"></div>
     </div>
 
+    <div id="team-score-hud" style="display:none;position:absolute;top:62px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:9px;background:rgba(5,12,28,.88);border:1px solid rgba(125,211,252,.5);font:800 1rem 'Chakra Petch',sans-serif;white-space:nowrap;pointer-events:none;">
+      <span style="color:#38bdf8;">AZUL <b id="team-blue-score">0</b></span>
+      <span style="color:#cbd5e1;margin:0 8px;">—</span>
+      <span style="color:#f87171;">VERMELHO <b id="team-red-score">0</b></span>
+      <span style="color:#94a3b8;font-size:.68rem;margin-left:8px;">/ <b id="team-score-limit">30</b></span>
+    </div>
     <div id="kill-feed"></div>
 
     <div class="hud-bottom-bar">
@@ -3329,6 +3347,7 @@
     // ==================== MULTIPLAYER SYNC MANAGER ====================
     let multiplayerEnabled = false;
     let roomCode = 'SALA-01';
+    let playerTeam = null;
 
     class MultiplayerSyncManager {
       constructor() {
@@ -3447,6 +3466,7 @@
               yaw: data.yaw || 0,
               alive: data.alive !== false,
               kills: data.kills || 0,
+              team: data.team || null,
               lastSeen: performance.now()
             };
             this.remotePeers.set(data.senderId, peer);
@@ -3457,6 +3477,7 @@
             if (typeof data.z === 'number') peer.z = data.z;
             if (typeof data.yaw === 'number') peer.yaw = data.yaw;
             if (typeof data.kills === 'number') peer.kills = data.kills;
+            if (data.team) peer.team = data.team;
             peer.lastSeen = performance.now();
           }
           this.updateUI();
@@ -3481,7 +3502,7 @@
             mesh = new THREE.Group();
             const body = new THREE.Mesh(
               new THREE.BoxGeometry(0.75, 1.65, 0.42),
-              new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.45, metalness: 0.4 })
+              new THREE.MeshStandardMaterial({ color: peer.team === 'BLUE' ? 0x38bdf8 : peer.team === 'RED' ? 0xef4444 : 0x22c55e, roughness: 0.45, metalness: 0.4 })
             );
             body.position.y = 0.85;
             const head = new THREE.Mesh(
@@ -3493,6 +3514,7 @@
             fpsGroup.add(mesh);
             this.peerMeshes.set(id, mesh);
           }
+          if (mesh.children[0] && mesh.children[0].material) mesh.children[0].material.color.setHex(peer.team === 'BLUE' ? 0x38bdf8 : peer.team === 'RED' ? 0xef4444 : 0x22c55e);
           mesh.position.set(peer.x, peer.y, peer.z);
           mesh.rotation.y = peer.yaw;
         }
@@ -3544,6 +3566,7 @@
     }
 
     let pendingMultiplayerStart = false;
+    let pendingMultiplayerMode = 'solo';
     const mpManager = new MultiplayerSyncManager();
 
     // Conexão multiplayer real com o servidor Socket.IO do SIGMAS FIRE.
@@ -3552,7 +3575,7 @@
       nexSocket.on('connect', () => {
         mpManager.connected = true;
         mpManager.clientId = nexSocket.id;
-        nexSocket.emit('joinRoom', { room: roomCode });
+        nexSocket.emit('joinRoom', { room: roomCode, mode: pendingMultiplayerMode });
         multiplayerEnabled = true;
         mpManager.updateUI();
         showLobbyToast('Conectado ao servidor SIGMAS FIRE!');
@@ -3567,14 +3590,17 @@
         if (data && data.room) { roomCode = data.room; mpManager.updateUI(); }
         mpManager.remotePeers.clear();
         if (data && data.self) { player.pos.set(data.self.x || 0, data.self.y || 0, data.self.z || 0); player.yaw = data.self.yaw || 0; }
-        (data && data.players || []).forEach(p => { mpManager.handleMessage({ type:'state', senderId:p.id, room:roomCode, name:'Operador_'+String(p.id).slice(-4), x:p.x||0, y:p.y||0, z:p.z||0, yaw:p.yaw||0, alive:true, kills:p.kills||0 }); });
+        (data && data.players || []).forEach(p => { mpManager.handleMessage({ type:'state', senderId:p.id, room:roomCode, name:'Operador_'+String(p.id).slice(-4), x:p.x||0, y:p.y||0, z:p.z||0, yaw:p.yaw||0, alive:true, kills:p.kills||0, team:p.team||null }); });
+        if (data && data.teamScore) updateTeamScore(data.teamScore);
         mpManager.updateUI();
       });
-      const syncServerPlayer = p => { if (p && p.id !== nexSocket.id) mpManager.handleMessage({ type:'state', senderId:p.id, room:roomCode, name:'Operador_'+String(p.id).slice(-4), x:p.x||0, y:p.y||0, z:p.z||0, yaw:p.yaw||0, alive:p.health!==0, kills:p.kills||0 }); };
+      const syncServerPlayer = p => { if (p && p.id !== nexSocket.id) mpManager.handleMessage({ type:'state', senderId:p.id, room:roomCode, name:'Operador_'+String(p.id).slice(-4), x:p.x||0, y:p.y||0, z:p.z||0, yaw:p.yaw||0, alive:p.health!==0, kills:p.kills||0, team:p.team||null }); };
       nexSocket.on('joined', syncServerPlayer); nexSocket.on('moved', syncServerPlayer);
       nexSocket.on('glooPlaced', wall => { if(wall && wall.id && wall.owner!==nexSocket.id) createGlooWall(wall.x,wall.z,wall.yaw,wall.id); });
       nexSocket.on('left', id => { mpManager.remotePeers.delete(id); const mesh=mpManager.peerMeshes.get(id); if(mesh) fpsGroup.remove(mesh); mpManager.peerMeshes.delete(id); mpManager.updateUI(); });
-      nexSocket.on('stats', stats => { if(Number.isFinite(stats.health)) player.hp=stats.health; if(Number.isFinite(stats.kills)) player.kills=stats.kills; updateHudVitals(); const k=document.getElementById('kills-val'); if(k) k.textContent=player.kills; mpManager.updateUI(); });
+      nexSocket.on('stats', stats => { if(Number.isFinite(stats.health)) player.hp=stats.health; if(Number.isFinite(stats.kills)) player.kills=stats.kills; if(stats.team) playerTeam=stats.team; if(stats.teamScore) updateTeamScore(stats.teamScore); updateHudVitals(); const k=document.getElementById('kills-val'); if(k) k.textContent=player.kills; mpManager.updateUI(); });
+      nexSocket.on('teamScore', updateTeamScore);
+      nexSocket.on('teamMatchOver', result => showLobbyToast(result.winner === playerTeam ? 'VITÓRIA DO SEU TIME! 🏆' : 'SEU TIME FOI DERROTADO!'));
       nexSocket.on('hit', hit => { if(hit && hit.shooterId===nexSocket.id) showHitmarker(false); if(hit && hit.targetId===nexSocket.id) { const f=document.getElementById('damage-flash'); if(f) { f.style.opacity='1'; setTimeout(()=>f.style.opacity='0',130); } } });
       nexSocket.on('respawned', p => { if(p && p.id===nexSocket.id) { player.pos.set(p.x,p.y||0,p.z); player.hp=100; player.alive=true; updateHudVitals(); } else syncServerPlayer(p); });
       nexSocket.on('disconnect', () => { mpManager.connected=false; multiplayerEnabled=false; mpManager.updateUI(); showLobbyToast('Conexão multiplayer perdida.'); });
@@ -4505,6 +4531,18 @@
       }
     }
 
+    function updateTeamScore(score) {
+      const el = document.getElementById('team-score-hud');
+      if (!el || !score) return;
+      el.style.display = 'block';
+      const blue = el.querySelector('#team-blue-score');
+      const red = el.querySelector('#team-red-score');
+      if (blue) blue.textContent = score.blue || 0;
+      if (red) red.textContent = score.red || 0;
+      const limit = el.querySelector('#team-score-limit');
+      if (limit) limit.textContent = score.limit || 30;
+    }
+
     function enterFpsMode() {
       sfx.init();
       mode = 'FPS';
@@ -4648,14 +4686,34 @@
     if (modeSelectOverlay) modeSelectOverlay.addEventListener('click', event => {
       if (event.target === modeSelectOverlay) closeModeSelect();
     });
+    const readModeRoom = () => {
+      const input = document.getElementById('mode-room-code');
+      const code = (input && input.value || 'SALA-01').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0,14) || 'SALA-01';
+      const hiddenInput = document.getElementById('mp-room-input');
+      if (hiddenInput) hiddenInput.value = code;
+      roomCode = code;
+      return code;
+    };
     const soloModeChoice = document.getElementById('mode-choice-solo');
     if (soloModeChoice) soloModeChoice.addEventListener('click', () => {
       closeModeSelect();
+      pendingMultiplayerMode = 'solo';
       multiplayerEnabled = false;
+      if (nexSocket && nexSocket.connected) { nexSocket.emit('joinRoom', { room: 'PUBLIC', mode: 'solo' }); }
       enterFpsMode();
     });
     const mpModeChoice = document.getElementById('mode-choice-mp');
     if (mpModeChoice) mpModeChoice.addEventListener('click', () => {
+      readModeRoom();
+      pendingMultiplayerMode = 'solo';
+      closeModeSelect();
+      const mpButton = document.getElementById('btn-play-multiplayer');
+      if (mpButton) mpButton.click();
+    });
+    const teamModeChoice = document.getElementById('mode-choice-tdm');
+    if (teamModeChoice) teamModeChoice.addEventListener('click', () => {
+      readModeRoom();
+      pendingMultiplayerMode = 'team-deathmatch';
       closeModeSelect();
       const mpButton = document.getElementById('btn-play-multiplayer');
       if (mpButton) mpButton.click();
@@ -4670,7 +4728,7 @@
           return;
         }
         if (nexSocket.connected) {
-          nexSocket.emit('joinRoom', { room: roomCode });
+          nexSocket.emit('joinRoom', { room: roomCode, mode: pendingMultiplayerMode });
           multiplayerEnabled = true;
           mpManager.connected = true;
           mpManager.updateUI();
@@ -4679,6 +4737,7 @@
         }
         const roomInput = document.getElementById('mp-room-input');
         const room = roomInput ? roomInput.value : 'SALA-01';
+        roomCode = room;
         pendingMultiplayerStart = true;
         btnPlayMultiplayer.disabled = true;
         btnPlayMultiplayer.textContent = 'CONECTANDO...';
