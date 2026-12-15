@@ -2516,36 +2516,36 @@
     const victoryFlagGroup = new THREE.Group();
     victoryFlagGroup.visible = false;
     // Bandeirão inspirado na referência: mastro alto plantado ao lado do operador e tecido grande.
-    victoryFlagGroup.position.set(-0.92, 0.02, 0.18);
+    victoryFlagGroup.position.set(-1.48, 0.02, -0.22);
     const flagPoleMat = new THREE.MeshStandardMaterial({color:0x252a35,metalness:0.72,roughness:0.3});
     const flagClothMat = new THREE.MeshStandardMaterial({color:0x321016,roughness:0.9,side:THREE.DoubleSide,emissive:0x260507,emissiveIntensity:0.22});
-    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.065,3.35,10),flagPoleMat);
-    flagPole.position.set(0,1.62,0);
+    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.052,2.85,10),flagPoleMat);
+    flagPole.position.set(0,1.38,0);
     victoryFlagGroup.add(flagPole);
-    const flagCloth = new THREE.Mesh(new THREE.PlaneGeometry(2.18,2.28,16,12),flagClothMat);
-    flagCloth.position.set(1.12,2.43,0.025);
+    const flagCloth = new THREE.Mesh(new THREE.PlaneGeometry(1.58,1.82,16,12),flagClothMat);
+    flagCloth.position.set(0.78,2.08,0.025);
     flagCloth.rotation.y = -0.06;
     victoryFlagGroup.add(flagCloth);
     const flagClothBase = Float32Array.from(flagCloth.geometry.attributes.position.array);
     const skullMat = new THREE.MeshStandardMaterial({color:0xd8d0c0,roughness:0.95});
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.34,10,8),skullMat);
-    skull.scale.set(1.12,0.92,0.18); skull.position.set(1.12,2.48,0.075);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.25,10,8),skullMat);
+    skull.scale.set(1.12,0.92,0.18); skull.position.set(0.78,2.12,0.075);
     victoryFlagGroup.add(skull);
     [-0.12,0.12].forEach(x => {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075,8,6),new THREE.MeshBasicMaterial({color:0x271015}));
-      eye.position.set(1.12+x,2.53,0.14); victoryFlagGroup.add(eye);
+      eye.position.set(0.78+x,2.16,0.14); victoryFlagGroup.add(eye);
     });
-    const bannerMark = new THREE.Mesh(new THREE.TorusGeometry(0.47,0.035,6,24),new THREE.MeshBasicMaterial({color:0xd7c7a8}));
-    bannerMark.position.set(1.12,2.48,0.12); victoryFlagGroup.add(bannerMark);
+    const bannerMark = new THREE.Mesh(new THREE.TorusGeometry(0.34,0.028,6,24),new THREE.MeshBasicMaterial({color:0xd7c7a8}));
+    bannerMark.position.set(0.78,2.12,0.12); victoryFlagGroup.add(bannerMark);
     const flameMat = new THREE.MeshStandardMaterial({color:0xff7a18,emissive:0xff4b08,emissiveIntensity:1.35,transparent:true,opacity:0.88});
-    const fireRing = new THREE.Mesh(new THREE.TorusGeometry(0.92,0.075,8,32),flameMat);
+    const fireRing = new THREE.Mesh(new THREE.TorusGeometry(0.62,0.055,8,32),flameMat);
     fireRing.rotation.x = Math.PI/2; fireRing.position.set(0,0.10,0.12);
-    const fireHalo = new THREE.Mesh(new THREE.TorusGeometry(1.08,0.035,6,32),new THREE.MeshBasicMaterial({color:0xffc247,transparent:true,opacity:0.78}));
+    const fireHalo = new THREE.Mesh(new THREE.TorusGeometry(0.74,0.028,6,32),new THREE.MeshBasicMaterial({color:0xffc247,transparent:true,opacity:0.78}));
     fireHalo.rotation.x = Math.PI/2; fireHalo.position.set(0,0.13,0.12);
     const flameGroup = new THREE.Group(); flameGroup.add(fireRing,fireHalo);
     for(let n=0;n<10;n++){
       const flame = new THREE.Mesh(new THREE.ConeGeometry(0.10,0.34,5),flameMat);
-      const a=(n/10)*Math.PI*2; flame.position.set(Math.cos(a)*0.92,0.25,Math.sin(a)*0.92);
+      const a=(n/10)*Math.PI*2; flame.position.set(Math.cos(a)*0.62,0.20,Math.sin(a)*0.62);
       flame.rotation.z=-Math.cos(a)*0.28; flame.rotation.x=Math.sin(a)*0.28;
       flameGroup.add(flame);
     }
