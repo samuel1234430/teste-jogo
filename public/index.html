@@ -1072,6 +1072,18 @@
       }
     }
 
+    #gloo-button {
+      position: fixed; right: 28px; bottom: 28px; z-index: 34;
+      padding: 11px 16px; border-radius: 9px; border: 2px solid #bae6fd;
+      background: linear-gradient(145deg, rgba(125,211,252,.94), rgba(37,99,235,.94));
+      color: #082f49; font: 800 0.9rem 'Chakra Petch',sans-serif;
+      box-shadow: 0 5px 20px rgba(56,189,248,.38); cursor: pointer;
+      display: none; pointer-events: auto;
+    }
+    #gloo-button:disabled { opacity: .55; }
+    #fps-hud.active ~ #gloo-button { display: block; }
+    @media (pointer: coarse) { #gloo-button { display:none !important; } }
+
     .m-btn {
       position: absolute;
       border-radius: 50%;
@@ -1298,7 +1310,9 @@
     <button id="m-jump" class="m-btn" style="right:26px;bottom:186px;width:58px;height:58px;font-size:0.75rem;">PULO</button>
     <button id="m-slide" class="m-btn" style="right:96px;bottom:124px;width:54px;height:54px;font-size:0.72rem;">SLIDE</button>
     <button id="m-fire" class="m-btn" style="right:22px;bottom:112px;width:68px;height:68px;background:rgba(239,68,68,0.65);border-color:#fca5a5;font-size:0.8rem;">TIRO</button>
+    <button id="m-gloo" class="m-btn" style="right:25px;bottom:270px;width:62px;height:62px;background:rgba(125,211,252,0.82);border-color:#e0f2fe;color:#082f49;font-size:0.68rem;">🧊 GELO</button>
   </div>
+  <button id="gloo-button" type="button">🧊 GELO <span style="opacity:.75">[G]</span></button>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
@@ -2148,6 +2162,50 @@
       colliders.push({ minX, minY, minZ, maxX, maxY, maxZ });
     }
 
+    const glooWalls = new Map();
+    let lastGlooAt = 0;
+    function createGlooWall(x, z, yaw, id = 'local-' + Date.now()) {
+      if (glooWalls.has(id)) return;
+      const width = 6.2, height = 3.45, depth = 0.62;
+      const group = new THREE.Group();
+      const iceMat = new THREE.MeshPhysicalMaterial({ color: 0x8bdcf5, roughness: 0.2, metalness: 0.08, transmission: 0.12, transparent: true, opacity: 0.88, clearcoat: 0.9, emissive: 0x164e75, emissiveIntensity: 0.22 });
+      const ice = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), iceMat);
+      ice.position.y = height / 2; ice.castShadow = true; ice.receiveShadow = true; group.add(ice);
+      const ridgeMat = new THREE.MeshStandardMaterial({ color: 0xdff7ff, emissive: 0x38bdf8, emissiveIntensity: 0.34, roughness: 0.24 });
+      for (let i=0;i<7;i++) {
+        const shard = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.9 + (i%3)*0.22, 5), ridgeMat);
+        shard.position.set(-2.7+i*0.9, height+0.22, 0); shard.rotation.z=(i%2?0.12:-0.12); group.add(shard);
+      }
+      const glow = new THREE.Mesh(new THREE.BoxGeometry(width+0.12,0.08,depth+0.18), new THREE.MeshBasicMaterial({color:0x7dd3fc,transparent:true,opacity:0.62}));
+      glow.position.y=0.12; group.add(glow);
+      group.position.set(x,0,z); group.rotation.y=yaw; arenaGroup.add(group);
+      const halfX=Math.abs(Math.cos(yaw))*width/2+Math.abs(Math.sin(yaw))*depth/2;
+      const halfZ=Math.abs(Math.sin(yaw))*width/2+Math.abs(Math.cos(yaw))*depth/2;
+      const collider={minX:x-halfX,minY:0,minZ:z-halfZ,maxX:x+halfX,maxY:height+0.35,maxZ:z+halfZ};
+      colliders.push(collider);
+      const entry={group,collider,timer:setTimeout(()=>removeGlooWall(id),30000)};
+      glooWalls.set(id,entry);
+      return entry;
+    }
+    function removeGlooWall(id) {
+      const entry=glooWalls.get(id); if(!entry)return;
+      clearTimeout(entry.timer); arenaGroup.remove(entry.group);
+      const index=colliders.indexOf(entry.collider); if(index>=0)colliders.splice(index,1);
+      entry.group.traverse(o=>{if(o.isMesh){o.geometry.dispose(); if(o.material) o.material.dispose();}});
+      glooWalls.delete(id);
+    }
+    function placeGlooWall() {
+      if(mode!=='FPS'||!player.alive)return;
+      const now=Date.now(); if(now-lastGlooAt<2500){showLobbyToast('Parede de gelo recarregando...');return;}
+      lastGlooAt=now;
+      const forwardX=-Math.sin(player.yaw), forwardZ=-Math.cos(player.yaw);
+      const x=player.pos.x+forwardX*4.0, z=player.pos.z+forwardZ*4.0;
+      const id=nexSocket&&nexSocket.connected?('gloo-'+nexSocket.id+'-'+now):('local-'+now);
+      createGlooWall(x,z,player.yaw,id);
+      if(nexSocket&&nexSocket.connected)nexSocket.emit('placeGloo',{x,z,yaw:player.yaw,id});
+      showLobbyToast('🧊 Parede de gelo levantada!');
+    }
+
     function createBoxObstacle(x, y, z, w, h, d, mat, registerCollider = true) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
       mesh.position.set(x, y + h / 2, z);
@@ -2278,6 +2336,7 @@
       }
       colliders.length = 0;
       ramps.length = 0;
+      for (const id of [...glooWalls.keys()]) removeGlooWall(id);
 
       scene.background = new THREE.Color(m.skyHorizon);
       if (scene.fog) {
@@ -3283,6 +3342,7 @@
       });
       const syncServerPlayer = p => { if (p && p.id !== nexSocket.id) mpManager.handleMessage({ type:'state', senderId:p.id, room:roomCode, name:'Operador_'+String(p.id).slice(-4), x:p.x||0, y:p.y||0, z:p.z||0, yaw:p.yaw||0, alive:p.health!==0, kills:p.kills||0 }); };
       nexSocket.on('joined', syncServerPlayer); nexSocket.on('moved', syncServerPlayer);
+      nexSocket.on('glooPlaced', wall => { if(wall && wall.id && wall.owner!==nexSocket.id) createGlooWall(wall.x,wall.z,wall.yaw,wall.id); });
       nexSocket.on('left', id => { mpManager.remotePeers.delete(id); const mesh=mpManager.peerMeshes.get(id); if(mesh) fpsGroup.remove(mesh); mpManager.peerMeshes.delete(id); mpManager.updateUI(); });
       nexSocket.on('stats', stats => { if(Number.isFinite(stats.health)) player.hp=stats.health; if(Number.isFinite(stats.kills)) player.kills=stats.kills; updateHudVitals(); const k=document.getElementById('kills-val'); if(k) k.textContent=player.kills; mpManager.updateUI(); });
       nexSocket.on('hit', hit => { if(hit && hit.shooterId===nexSocket.id) showHitmarker(false); if(hit && hit.targetId===nexSocket.id) { const f=document.getElementById('damage-flash'); if(f) { f.style.opacity='1'; setTimeout(()=>f.style.opacity='0',130); } } });
@@ -4460,7 +4520,7 @@
       const y = touch.clientY;
       if (x < window.innerWidth * 0.42) return false;
       const target = document.elementFromPoint(x, y);
-      if (target && target.closest && target.closest('#m-jump, #m-slide, #m-fire, #m-pad')) return false;
+      if (target && target.closest && target.closest('#m-jump, #m-slide, #m-fire, #m-gloo, #m-pad')) return false;
       return true;
     }
 
@@ -4553,6 +4613,7 @@
         if (e.code === 'KeyR') {
           reloadWeapon();
         }
+        if (e.code === 'KeyG') placeGlooWall();
         if (e.code === 'Digit1') switchWeapon('triggerman');
         if (e.code === 'Digit2') switchWeapon('runngun');
         if (e.code === 'Digit3') switchWeapon('sidearm');
@@ -4595,6 +4656,10 @@
       mFire.addEventListener('touchstart', (e) => { e.preventDefault(); sfx.init(); mouseDown = true; firePlayerWeapon(); }, { passive: false });
       mFire.addEventListener('touchend', () => { mouseDown = false; });
     }
+    const mGloo=document.getElementById('m-gloo');
+    if(mGloo)mGloo.addEventListener('touchstart',e=>{e.preventDefault();placeGlooWall();},{passive:false});
+    const glooButton=document.getElementById('gloo-button');
+    if(glooButton)glooButton.addEventListener('click',placeGlooWall);
 
     // Retículo estilo battle royale: fica vermelho quando há um bot sob a mira
     // e nenhuma parede bloqueia a linha de visão.
