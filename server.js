@@ -11,6 +11,8 @@ app.get('/health', (_, res) => res.json({ ok: true, game: 'nex-strike' }));
 
 const players = new Map();
 const glooWalls = [];
+const teamMatches = new Map();
+const TEAM_KILL_LIMIT = 30;
 const WORLD_LIMIT = 85.65;
 const PLAYER_RADIUS = 0.45;
 const MOVE_INTERVAL_MS = 45;
@@ -26,10 +28,11 @@ const SPAWN_POINTS = [
   [0, -20], [20, 0], [0, 20], [-20, 0]
 ];
 
-function findSpawn(excludeId, room) {
+function findSpawn(excludeId, room, team = null) {
   let best = SPAWN_POINTS[0];
   let bestDistance = -1;
-  for (const point of SPAWN_POINTS) {
+  const candidates = team === 'BLUE' ? SPAWN_POINTS.filter(([x]) => x < 0) : team === 'RED' ? SPAWN_POINTS.filter(([x]) => x > 0) : SPAWN_POINTS;
+  for (const point of (candidates.length ? candidates : SPAWN_POINTS)) {
     const [x, z] = point;
     const nearest = [...players.values()]
       .filter(other => other.id !== excludeId && other.room === room)
@@ -101,11 +104,25 @@ function lineBlocked(x1, z1, x2, z2, room = null) {
 }
 
 function publicPlayer(p) {
-  return { id: p.id, x: p.x, z: p.z, y: p.y || 0, yaw: p.yaw, health: p.health, kills: p.kills };
+  return { id: p.id, x: p.x, z: p.z, y: p.y || 0, yaw: p.yaw, health: p.health, kills: p.kills, team: p.team || null };
+}
+
+function getTeamMatch(room) {
+  if (!teamMatches.has(room)) teamMatches.set(room, { blue: 0, red: 0, finished: false });
+  return teamMatches.get(room);
+}
+
+function emitTeamScore(room) {
+  const match = getTeamMatch(room);
+  io.to(room).emit('teamScore', { blue: match.blue, red: match.red, limit: TEAM_KILL_LIMIT, finished: match.finished });
 }
 
 function sendStats(p) {
-  io.to(p.id).emit('stats', { health: p.health, kills: p.kills });
+  const match = p.gameMode === 'team-deathmatch' ? getTeamMatch(p.room) : null;
+  io.to(p.id).emit('stats', {
+    health: p.health, kills: p.kills, team: p.team || null,
+    teamScore: match ? { blue: match.blue, red: match.red, limit: TEAM_KILL_LIMIT, finished: match.finished } : null
+  });
 }
 
 function normalizeRoom(value) {
@@ -113,27 +130,40 @@ function normalizeRoom(value) {
   return room.length >= 3 ? room : 'SALA-01';
 }
 
-function joinPlayerRoom(socket, p, requestedRoom) {
+function joinPlayerRoom(socket, p, requestedRoom, requestedMode = 'solo') {
   const room = normalizeRoom(requestedRoom);
+  const gameMode = requestedMode === 'team-deathmatch' ? 'team-deathmatch' : 'solo';
   if (p.room === room) return;
   if (p.room) {
     socket.leave(p.room);
     socket.to(p.room).emit('left', p.id);
   }
   p.room = room;
+  p.gameMode = gameMode;
   socket.join(room);
-  const spawn = findSpawn(p.id, room);
+  if (gameMode === 'team-deathmatch') {
+    const roomPlayers = [...players.values()].filter(q => q.id !== p.id && q.room === room && q.gameMode === gameMode);
+    const blueCount = roomPlayers.filter(q => q.team === 'BLUE').length;
+    const redCount = roomPlayers.filter(q => q.team === 'RED').length;
+    p.team = blueCount <= redCount ? 'BLUE' : 'RED';
+    getTeamMatch(room);
+  } else {
+    p.team = null;
+  }
+  const spawn = findSpawn(p.id, room, p.team);
   p.x = spawn.x; p.z = spawn.z; p.y = 0; p.health = 100;
   const peers = [...players.values()].filter(q => q.id !== p.id && q.room === room).map(publicPlayer);
-  socket.emit('welcome', { id: p.id, room, self: publicPlayer(p), players: peers });
+  const match = gameMode === 'team-deathmatch' ? getTeamMatch(room) : null;
+  socket.emit('welcome', { id: p.id, room, mode: gameMode, self: publicPlayer(p), players: peers, teamScore: match ? { ...match, limit: TEAM_KILL_LIMIT } : null });
   socket.to(room).emit('joined', publicPlayer(p));
+  if (gameMode === 'team-deathmatch') emitTeamScore(room);
   sendStats(p);
 }
 
 io.on('connection', socket => {
   const p = {
     id: socket.id, x: 0, z: 0, yaw: 0, y: 0,
-    health: 100, kills: 0, room: null,
+    health: 100, kills: 0, room: null, team: null, gameMode: 'solo',
     lastMoveAt: 0, lastShotAt: 0
   };
   players.set(socket.id, p);
@@ -141,7 +171,7 @@ io.on('connection', socket => {
 
   socket.on('joinRoom', data => {
     if (!players.has(socket.id)) return;
-    joinPlayerRoom(socket, p, data && data.room);
+    joinPlayerRoom(socket, p, data && data.room, data && data.mode);
   });
 
   socket.on('move', data => {
@@ -191,6 +221,7 @@ io.on('connection', socket => {
     let target = null, closest = SHOT_RANGE;
     for (const other of players.values()) {
       if (other.id === p.id || other.room !== p.room) continue;
+      if (p.gameMode === 'team-deathmatch' && other.team === p.team) continue;
       const vx = other.x - p.x, vz = other.z - p.z;
       const along = vx * dirX + vz * dirZ;
       if (along <= 0 || along >= closest) continue;
@@ -199,10 +230,23 @@ io.on('connection', socket => {
       closest = along; target = other;
     }
     if (!target) return;
+    if (p.gameMode === 'team-deathmatch' && getTeamMatch(p.room).finished) return;
     target.health -= 25;
     if (target.health <= 0) {
       p.kills += 1; target.health = 100;
-      const spawn = findSpawn(target.id, target.room);
+      if (p.gameMode === 'team-deathmatch' && target.team && p.team) {
+        const match = getTeamMatch(p.room);
+        if (!match.finished) {
+          if (p.team === 'BLUE') match.blue += 1;
+          else match.red += 1;
+          if (match.blue >= TEAM_KILL_LIMIT || match.red >= TEAM_KILL_LIMIT) {
+            match.finished = true;
+            io.to(p.room).emit('teamMatchOver', { winner: match.blue >= TEAM_KILL_LIMIT ? 'BLUE' : 'RED', blue: match.blue, red: match.red });
+          }
+          emitTeamScore(p.room);
+        }
+      }
+      const spawn = findSpawn(target.id, target.room, target.team);
       target.x = spawn.x; target.z = spawn.z; target.y = 0;
       io.to(p.room).emit('respawned', publicPlayer(target));
       sendStats(p);
@@ -213,7 +257,13 @@ io.on('connection', socket => {
 
   socket.on('disconnect', () => {
     players.delete(socket.id);
-    if (p.room) socket.to(p.room).emit('left', socket.id);
+    if (p.room) {
+      socket.to(p.room).emit('left', socket.id);
+      if (p.gameMode === 'team-deathmatch') {
+        const remaining = [...players.values()].some(q => q.room === p.room && q.gameMode === 'team-deathmatch');
+        if (!remaining) teamMatches.delete(p.room);
+      }
+    }
   });
 });
 
