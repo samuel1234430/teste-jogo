@@ -2241,9 +2241,12 @@
       base.position.y=0.12; group.add(base);
 
       group.position.set(x,0,z); group.rotation.y=yaw; arenaGroup.add(group);
-      const halfX=Math.abs(Math.cos(yaw))*width/2+Math.abs(Math.sin(yaw))*depth/2;
-      const halfZ=Math.abs(Math.sin(yaw))*width/2+Math.abs(Math.cos(yaw))*depth/2;
-      const collider={minX:x-halfX,minY:0,minZ:z-halfZ,maxX:x+halfX,maxY:height+0.35,maxZ:z+halfZ};
+      // Colisor compacto: evita que o retângulo envolvente da rotação crie uma área invisível grande.
+      // A parede usa a mesma orientação visual, mas a colisão mantém a espessura real no eixo dominante.
+      const c=Math.abs(Math.cos(yaw)), sn=Math.abs(Math.sin(yaw));
+      const halfX = c >= sn ? width/2 : depth/2;
+      const halfZ = c >= sn ? depth/2 : width/2;
+      const collider={minX:x-halfX,minY:0,minZ:z-halfZ,maxX:x+halfX,maxY:3.9,maxZ:z+halfZ};
       colliders.push(collider);
       const entry={group,collider,timer:setTimeout(()=>removeGlooWall(id),30000)};
       glooWalls.set(id,entry);
