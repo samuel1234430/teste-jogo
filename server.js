@@ -10,6 +10,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (_, res) => res.json({ ok: true, game: 'nex-strike' }));
 
 const players = new Map();
+const glooWalls = [];
 const WORLD_LIMIT = 85.65;
 const PLAYER_RADIUS = 0.45;
 const MOVE_INTERVAL_MS = 45;
@@ -57,7 +58,7 @@ const buildings = [
 const decorativeTowers = [[-20, -36], [20, -36], [-20, 36], [20, 36]];
 const climbTowers = [[-24, 0], [24, 0], [0, 25]];
 
-function blocked(x, z, elevation = 0) {
+function blocked(x, z, elevation = 0, room = null) {
   if (Math.abs(x) > WORLD_LIMIT - PLAYER_RADIUS || Math.abs(z) > WORLD_LIMIT - PLAYER_RADIUS) return true;
   const overlaps = (cx, cz, w, d, pad = PLAYER_RADIUS) =>
     Math.abs(x - cx) < w / 2 + pad && Math.abs(z - cz) < d / 2 + pad;
@@ -65,10 +66,17 @@ function blocked(x, z, elevation = 0) {
   if (buildings.some(([bx, bz, w, d]) => overlaps(bx, bz, w + 1.25, d + 1.25))) return true;
   if (decorativeTowers.some(([tx, tz]) => overlaps(tx, tz, 5.8, 5.8, 0.5))) return true;
   if (elevation < 7.2 && climbTowers.some(([tx, tz]) => overlaps(tx, tz, 4.8, 4.8, 0.48))) return true;
+  const now = Date.now();
+  for (const wall of glooWalls) {
+    if (wall.expiresAt <= now || (room && wall.room !== room)) continue;
+    const dx=x-wall.x, dz=z-wall.z, c=Math.cos(wall.yaw), sn=Math.sin(wall.yaw);
+    const localX=dx*c-dz*sn, localZ=dx*sn+dz*c;
+    if (Math.abs(localX) < 3.55 && Math.abs(localZ) < 0.95) return true;
+  }
   return false;
 }
 
-function lineBlocked(x1, z1, x2, z2) {
+function lineBlocked(x1, z1, x2, z2, room = null) {
   const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 0.2));
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
@@ -81,6 +89,13 @@ function lineBlocked(x1, z1, x2, z2) {
     if (buildings.some(([bx, bz, w, d]) => inside(bx, bz, w + 1.25, d + 1.25))) return true;
     if (decorativeTowers.some(([tx, tz]) => inside(tx, tz, 5.8, 5.8))) return true;
     if (climbTowers.some(([tx, tz]) => inside(tx, tz, 4.8, 4.8))) return true;
+    const now=Date.now();
+    for (const wall of glooWalls) {
+      if(wall.expiresAt<=now || (room && wall.room!==room))continue;
+      const dx=x-wall.x,dz=z-wall.z,c=Math.cos(wall.yaw),sn=Math.sin(wall.yaw);
+      const lx=dx*c-dz*sn,lz=dx*sn+dz*c;
+      if(Math.abs(lx)<=3.1 && Math.abs(lz)<=0.34)return true;
+    }
   }
   return false;
 }
@@ -144,11 +159,25 @@ io.on('connection', socket => {
     p.lastAcceptedMoveAt = now;
     const nextX = p.x + dx * scale, nextZ = p.z + dz * scale;
     const elevation = Number.isFinite(Number(data.y)) ? Math.max(0, Math.min(8.4, Number(data.y))) : p.y;
-    if (!blocked(nextX, p.z, elevation)) p.x = nextX;
-    if (!blocked(p.x, nextZ, elevation)) p.z = nextZ;
+    if (!blocked(nextX, p.z, elevation, p.room)) p.x = nextX;
+    if (!blocked(p.x, nextZ, elevation, p.room)) p.z = nextZ;
     if (Number.isFinite(Number(data.yaw))) p.yaw = Number(data.yaw);
     if (Number.isFinite(Number(data.y))) p.y = Math.max(0, Math.min(8.4, Number(data.y)));
     io.to(p.room).emit('moved', publicPlayer(p));
+  });
+
+  socket.on('placeGloo', data => {
+    if (!data || !players.has(socket.id)) return;
+    const now=Date.now();
+    if (now-(p.lastGlooAt||0)<2500) return;
+    const x=Number(data.x),z=Number(data.z),yaw=Number(data.yaw);
+    if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(yaw))return;
+    if(Math.hypot(x-p.x,z-p.z)>8.5)return;
+    p.lastGlooAt=now;
+    const wall={id:'gloo-'+socket.id+'-'+now,owner:socket.id,room:p.room,x,z,yaw,expiresAt:now+30000};
+    glooWalls.push(wall);
+    io.to(p.room).emit('glooPlaced',wall);
+    setTimeout(()=>{const i=glooWalls.indexOf(wall);if(i>=0)glooWalls.splice(i,1);},30000);
   });
 
   socket.on('shoot', data => {
@@ -166,7 +195,7 @@ io.on('connection', socket => {
       const along = vx * dirX + vz * dirZ;
       if (along <= 0 || along >= closest) continue;
       const lateral = Math.abs(vx * dirZ - vz * dirX);
-      if (lateral > SHOT_HALF_WIDTH || lineBlocked(p.x, p.z, other.x, other.z)) continue;
+      if (lateral > SHOT_HALF_WIDTH || lineBlocked(p.x, p.z, other.x, other.z, p.room)) continue;
       closest = along; target = other;
     }
     if (!target) return;
