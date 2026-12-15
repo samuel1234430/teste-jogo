@@ -1286,6 +1286,9 @@
     .mode-choice:nth-child(3) {
       background:linear-gradient(155deg,rgba(185,28,28,.68),rgba(15,23,42,.97) 72%);
     }
+    .mode-choice:nth-child(4) {
+      background:linear-gradient(155deg,rgba(22,163,74,.58),rgba(15,23,42,.97) 72%);
+    }
     .mode-choice:hover,.mode-choice:focus-visible {
       transform:translateY(-3px); border-color:#facc15;
       box-shadow:0 0 22px rgba(56,189,248,.25); outline:none;
@@ -1392,6 +1395,11 @@
             <span class="mode-choice-title">MATA-MATA EM EQUIPE</span>
             <span class="mode-choice-desc">Azul contra vermelho. Junte seus amigos na mesma sala e dispute até 30 abates.</span>
           </button>
+          <button class="mode-choice" id="mode-choice-training" type="button">
+            <span class="mode-choice-icon">🎯</span>
+            <span class="mode-choice-title">TREINAMENTO</span>
+            <span class="mode-choice-desc">Treine sua mira, teste armas e pratique contra alvos sem levar dano.</span>
+          </button>
         </div>
         <div class="mode-select-note">Escolha como deseja jogar no SIGMAS FIRE.</div>
       </section>
@@ -1487,6 +1495,7 @@
       <div id="mp-roster-list"></div>
     </div>
 
+    <div id="training-hud" style="display:none;position:absolute;top:62px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:9px;background:rgba(5,25,18,.9);border:1px solid rgba(74,222,128,.6);font:800 .9rem 'Chakra Petch',sans-serif;color:#bbf7d0;white-space:nowrap;pointer-events:none;">🎯 TREINAMENTO • MUNIÇÃO INFINITA • ALVOS RENOVÁVEIS</div>
     <div id="team-score-hud" style="display:none;position:absolute;top:62px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:9px;background:rgba(5,12,28,.88);border:1px solid rgba(125,211,252,.5);font:800 1rem 'Chakra Petch',sans-serif;white-space:nowrap;pointer-events:none;">
       <span style="color:#38bdf8;">AZUL <b id="team-blue-score">0</b></span>
       <span style="color:#cbd5e1;margin:0 8px;">—</span>
@@ -3348,6 +3357,7 @@
     let multiplayerEnabled = false;
     let roomCode = 'SALA-01';
     let playerTeam = null;
+    let trainingMode = false;
 
     class MultiplayerSyncManager {
       constructor() {
@@ -4051,16 +4061,16 @@
     function firePlayerWeapon() {
       if (!player.alive || player.reloading || player.fireCooldown > 0) return;
       const wep = WEAPONS[currentWeaponId];
-      if (player.ammoByWeapon[currentWeaponId] <= 0) {
+      if (!trainingMode && player.ammoByWeapon[currentWeaponId] <= 0) {
         reloadWeapon();
         return;
       }
 
-      player.ammoByWeapon[currentWeaponId]--;
+      if (!trainingMode) player.ammoByWeapon[currentWeaponId]--;
       player.fireCooldown = wep.fireInterval;
       updateHudAmmo();
       sfx.playGunshot(currentWeaponId);
-      if (nexSocket && nexSocket.connected) nexSocket.emit('shoot', { yaw: player.yaw });
+      if (multiplayerEnabled && nexSocket && nexSocket.connected) nexSocket.emit('shoot', { yaw: player.yaw });
 
       weaponRoot.position.z += 0.085;
       weaponRoot.rotation.x += 0.09;
@@ -4257,6 +4267,17 @@
     function updateBots(dt) {
       for (let i = 0; i < bots.length; i++) {
         const b = bots[i];
+        if (trainingMode) {
+          if (!b.alive) {
+            b.respawnTimer -= dt;
+            if (b.respawnTimer <= 0) {
+              b.alive = true; b.hp = 100; b.root.visible = true;
+            }
+          }
+          b.root.position.copy(b.pos);
+          b.root.rotation.y = Math.PI;
+          continue;
+        }
         if (!b.alive) {
           b.respawnTimer -= dt;
           if (b.respawnTimer <= 0) {
@@ -4531,6 +4552,42 @@
       }
     }
 
+    function enterTrainingMode() {
+      trainingMode = true;
+      multiplayerEnabled = false;
+      pendingMultiplayerMode = 'solo';
+      playerTeam = null;
+      if (nexSocket && nexSocket.connected) nexSocket.emit('joinRoom', { room: 'PUBLIC', mode: 'solo' });
+      const teamHud = document.getElementById('team-score-hud');
+      if (teamHud) teamHud.style.display = 'none';
+      const trainingHud = document.getElementById('training-hud');
+      if (trainingHud) trainingHud.style.display = 'block';
+      initBots();
+      const targets = [
+        [-10, 0, 2], [-5, 0, -7], [0, 0, -12], [5, 0, -7], [10, 0, 2]
+      ];
+      bots.forEach((bot, i) => {
+        bot.pos.set(targets[i][0], 0, targets[i][2]);
+        bot.root.position.copy(bot.pos);
+        bot.root.rotation.y = Math.PI;
+        bot.alive = true; bot.hp = 100; bot.root.visible = true;
+        bot.respawnTimer = 0;
+      });
+      player.kills = 0;
+      const killsEl = document.getElementById('kills-val');
+      if (killsEl) killsEl.textContent = '0';
+      player.deaths = 0;
+      const deathsEl = document.getElementById('deaths-val');
+      if (deathsEl) deathsEl.textContent = '0';
+      enterFpsMode();
+      player.pos.set(0, 0, 28);
+      player.hp = player.maxHp;
+      player.alive = true;
+      Object.keys(WEAPONS).forEach(id => { player.ammoByWeapon[id] = WEAPONS[id].mag; });
+      updateHudAmmo(); updateHudVitals();
+      showLobbyToast('Área de treinamento: pratique sua mira e teste suas armas!');
+    }
+
     function updateTeamScore(score) {
       const el = document.getElementById('team-score-hud');
       if (!el || !score) return;
@@ -4582,6 +4639,8 @@
     }
 
     function exitToLobby() {
+      trainingMode = false;
+      const trainingHud = document.getElementById('training-hud'); if (trainingHud) trainingHud.style.display = 'none';
       mode = 'LOBBY';
       weaponRoot.visible = false;
       player.scoped = false;
@@ -4697,6 +4756,8 @@
     const soloModeChoice = document.getElementById('mode-choice-solo');
     if (soloModeChoice) soloModeChoice.addEventListener('click', () => {
       closeModeSelect();
+      trainingMode = false;
+      const trainingHud = document.getElementById('training-hud'); if (trainingHud) trainingHud.style.display = 'none';
       pendingMultiplayerMode = 'solo';
       multiplayerEnabled = false;
       playerTeam = null;
@@ -4712,6 +4773,11 @@
       const mpButton = document.getElementById('btn-play-multiplayer');
       if (mpButton) mpButton.click();
     });
+    const trainingModeChoice = document.getElementById('mode-choice-training');
+    if (trainingModeChoice) trainingModeChoice.addEventListener('click', () => {
+      closeModeSelect();
+      enterTrainingMode();
+    });
     const teamModeChoice = document.getElementById('mode-choice-tdm');
     if (teamModeChoice) teamModeChoice.addEventListener('click', () => {
       readModeRoom();
@@ -4725,6 +4791,8 @@
     if (btnPlayMultiplayer) {
       btnPlayMultiplayer.addEventListener('click', () => {
         if (pendingMultiplayerStart) return;
+        trainingMode = false;
+        const trainingHud = document.getElementById('training-hud'); if (trainingHud) trainingHud.style.display = 'none';
         if (!nexSocket) {
           showLobbyToast('Servidor multiplayer indisponível neste momento.');
           return;
