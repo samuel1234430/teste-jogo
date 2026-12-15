@@ -93,6 +93,9 @@
     }
 
     .nav-tab {
+      position: relative;
+      z-index: 10001;
+      pointer-events: auto;
       font-family: 'Chakra Petch', sans-serif;
       font-weight: 700;
       font-size: 0.88rem;
@@ -1328,7 +1331,7 @@
       <div class="nav-left">
         <button id="btn-search-tab" class="nav-search-btn" title="Buscar">🔍</button>
         <button class="nav-tab active" data-tab="PLAY">PLAY</button>
-        <button class="nav-tab" data-tab="LOCKER">PERSONAGENS</button>
+        <button id="btn-character-tab" class="nav-tab" data-tab="LOCKER" type="button" onclick="openDrawer(\'LOCKER\')">PERSONAGENS</button>
         <button class="nav-tab" data-tab="SHOP">SHOP</button>
         <button class="nav-tab" data-tab="BATTLE PASS">BATTLE PASS</button>
         <button class="nav-tab" data-tab="QUESTS">QUESTS</button>
