@@ -2215,7 +2215,7 @@
       // Colisor acompanha a largura ampliada das asas e a rotação da parede.
       const c=Math.abs(Math.cos(yaw)), sn=Math.abs(Math.sin(yaw));
       const halfX=c*(width/2)+sn*(depth/2), halfZ=sn*(width/2)+c*(depth/2);
-      const collider={minX:x-halfX,minY:0,minZ:z-halfZ,maxX:x+halfX,maxY:height,maxZ:z+halfZ};
+      const collider={minX:x-halfX,minY:0,minZ:z-halfZ,maxX:x+halfX,maxY:height,maxZ:z+halfZ,oriented:true,cx:x,cz:z,yaw,halfWidth:width/2,halfDepth:depth/2};
       colliders.push(collider);
       const entry={group,collider,timer:setTimeout(()=>removeGlooWall(id),30000)};
       glooWalls.set(id,entry); return entry;
@@ -3516,25 +3516,46 @@
       const headY = player.pos.y + 1.65;
       for (const c of colliders) {
         if (headY <= c.minY + 0.05 || footY >= c.maxY - 0.12) continue;
+        if (c.oriented) {
+          // Colisão círculo-retângulo orientado: evita a caixa AABB gigante nos cantos
+          // quando a parede de gelo está girada, permitindo chegar até a superfície.
+          const co=Math.cos(c.yaw), si=Math.sin(c.yaw);
+          const dx=player.pos.x-c.cx, dz=player.pos.z-c.cz;
+          let lx=dx*co-dz*si, lz=dx*si+dz*co;
+          const qx=Math.max(-c.halfWidth,Math.min(c.halfWidth,lx));
+          const qz=Math.max(-c.halfDepth,Math.min(c.halfDepth,lz));
+          let nx=lx-qx, nz=lz-qz;
+          let dist=Math.hypot(nx,nz);
+          if (dist < r) {
+            if (dist < 1e-7) {
+              const toX=c.halfWidth-Math.abs(lx), toZ=c.halfDepth-Math.abs(lz);
+              if (toX < toZ) { nx=lx>=0?1:-1; nz=0; dist=0; }
+              else { nx=0; nz=lz>=0?1:-1; dist=0; }
+              const push=r+(nx!==0?toX:toZ);
+              lx+=nx*push; lz+=nz*push;
+            } else {
+              const push=(r-dist)/dist;
+              lx+=nx*push; lz+=nz*push;
+            }
+            player.pos.x=c.cx+lx*co+lz*si;
+            player.pos.z=c.cz-lx*si+lz*co;
+            if(axis==='x') player.vel.x=0; else player.vel.z=0;
+          }
+          continue;
+        }
         if (axis === 'x') {
           if (player.pos.z + r > c.minZ && player.pos.z - r < c.maxZ) {
             if (player.pos.x + r > c.minX && player.pos.x < c.minX) {
-              player.pos.x = c.minX - r;
-              player.vel.x = 0;
+              player.pos.x = c.minX - r; player.vel.x = 0;
             } else if (player.pos.x - r < c.maxX && player.pos.x > c.maxX) {
-              player.pos.x = c.maxX + r;
-              player.vel.x = 0;
+              player.pos.x = c.maxX + r; player.vel.x = 0;
             }
           }
-        } else {
-          if (player.pos.x + r > c.minX && player.pos.x - r < c.maxX) {
-            if (player.pos.z + r > c.minZ && player.pos.z < c.minZ) {
-              player.pos.z = c.minZ - r;
-              player.vel.z = 0;
-            } else if (player.pos.z - r < c.maxZ && player.pos.z > c.maxZ) {
-              player.pos.z = c.maxZ + r;
-              player.vel.z = 0;
-            }
+        } else if (player.pos.x + r > c.minX && player.pos.x - r < c.maxX) {
+          if (player.pos.z + r > c.minZ && player.pos.z < c.minZ) {
+            player.pos.z = c.minZ - r; player.vel.z = 0;
+          } else if (player.pos.z - r < c.maxZ && player.pos.z > c.maxZ) {
+            player.pos.z = c.maxZ + r; player.vel.z = 0;
           }
         }
       }
