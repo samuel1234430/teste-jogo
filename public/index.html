@@ -1454,6 +1454,21 @@
       #lobby-operator-2d { left:56%; bottom:3%; width:38vw; height:48vh; }
     }
 
+
+    #emote-picker { position:fixed; z-index:12000; left:50%; bottom:82px; transform:translateX(-50%); width:min(430px,calc(100vw - 28px)); padding:14px; color:#fff; border:1px solid rgba(125,211,252,.5); border-radius:14px; background:linear-gradient(145deg,rgba(8,20,42,.97),rgba(15,35,62,.96)); box-shadow:0 18px 55px rgba(0,0,0,.48); backdrop-filter:blur(12px); }
+    #emote-picker.hidden { display:none !important; }
+    .emote-picker-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .emote-picker-head small { color:#7dd3fc; font:700 .65rem 'Chakra Petch',sans-serif; letter-spacing:1.5px; }
+    .emote-picker-head h3 { margin:2px 0 0; font:900 1.1rem 'Chakra Petch',sans-serif; }
+    #emote-picker-close { border:0; border-radius:7px; padding:7px 10px; color:#fff; background:rgba(255,255,255,.12); cursor:pointer; }
+    .emote-picker-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+    .emote-picker-grid button { min-height:94px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border:1px solid rgba(148,163,184,.3); border-radius:9px; background:rgba(30,50,78,.82); color:#fff; cursor:pointer; }
+    .emote-picker-grid button:hover { border-color:#facc15; background:rgba(59,76,99,.95); }
+    .emote-picker-grid button span { font-size:1.8rem; }
+    .emote-picker-grid button b { font:800 .68rem 'Chakra Petch',sans-serif; }
+    #game-canvas { cursor:default; }
+    @media(max-width:560px) { #emote-picker { bottom:66px; padding:10px; } .emote-picker-grid { grid-template-columns:repeat(2,1fr); } .emote-picker-grid button { min-height:72px; flex-direction:row; } .emote-picker-grid button span { font-size:1.4rem; } }
+
 </style>
 </head>
 <body>
@@ -1579,6 +1594,15 @@
   </div>
 
   <div id="lobby-toast"></div>
+  <div id="emote-picker" class="hidden" role="dialog" aria-label="Escolher emote">
+    <div class="emote-picker-head"><div><small>SIGMAS FIRE</small><h3>ESCOLHER EMOTE</h3></div><button id="emote-picker-close" type="button">✕</button></div>
+    <div class="emote-picker-grid">
+      <button type="button" data-emote="dance"><span>💃</span><b>DANÇA</b></button>
+      <button type="button" data-emote="wave"><span>👋</span><b>SAUDAÇÃO</b></button>
+      <button type="button" data-emote="victory"><span>🏆</span><b>VITÓRIA</b></button>
+      <button type="button" data-emote="flex"><span>💪</span><b>COMEMORAÇÃO</b></button>
+    </div>
+  </div>
 
   <div id="lobby-drawer" class="hidden">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -1916,6 +1940,7 @@
     let unlockedSkins = new Set(['vanguard', 'hayato_blue', 'minecraft_adventurer', 'minecraft_blue']);
     let mode = 'LOBBY';
     let emoteTimer = 0;
+    let activeEmoteType = 'dance';
 
     // ==================== THREE.JS SCENE SETUP ====================
     const canvas = document.getElementById('game-canvas');
@@ -4879,12 +4904,41 @@
       } catch (_) {}
     }
 
-    function triggerEmote() {
+    function openEmotePicker() {
+      const picker = document.getElementById('emote-picker');
+      if (picker) picker.classList.remove('hidden');
+    }
+    function closeEmotePicker() {
+      const picker = document.getElementById('emote-picker');
+      if (picker) picker.classList.add('hidden');
+    }
+    function triggerEmote(type = activeEmoteType) {
+      activeEmoteType = type;
+      closeEmotePicker();
       sfx.init();
       sfx.playEmote();
-      emoteTimer = 1.6;
-      showLobbyToast('Operador executou um emote!');
+      emoteTimer = type === 'victory' ? 2.8 : 2.2;
+      showLobbyToast('Emote: ' + ({dance:'Dança',wave:'Saudação',victory:'Vitória',flex:'Comemoração'}[type] || 'Dança'));
     }
+
+    // Clicar diretamente no operador abre a roda/lista de emotes.
+    canvas.addEventListener('click', event => {
+      if (mode !== 'LOBBY' || !heroGroup.visible) return;
+      const picker = document.getElementById('emote-picker');
+      if (picker && !picker.classList.contains('hidden')) return;
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      camera.updateMatrixWorld();
+      scene.updateMatrixWorld(true);
+      raycaster.setFromCamera(mouse, camera);
+      const hit = raycaster.intersectObject(heroGroup, true);
+      if (hit.length) openEmotePicker();
+    });
+    document.getElementById('emote-picker-close')?.addEventListener('click', closeEmotePicker);
+    document.querySelectorAll('.emote-picker-grid [data-emote]').forEach(button => {
+      button.addEventListener('click', () => triggerEmote(button.dataset.emote));
+    });
 
     // ==================== INPUT LISTENERS ====================
     document.querySelectorAll('.nav-tab').forEach(tab => {
@@ -5008,7 +5062,7 @@
     if (hudLobbyBtn) hudLobbyBtn.addEventListener('click', exitToLobby);
 
     const btnDoEmote = document.getElementById('btn-do-emote');
-    if (btnDoEmote) btnDoEmote.addEventListener('click', triggerEmote);
+    if (btnDoEmote) btnDoEmote.addEventListener('click', openEmotePicker);
 
     const btnOpenChat = document.getElementById('btn-open-chat');
     if (btnOpenChat) {
@@ -5191,7 +5245,7 @@
       }
 
       if (mode === 'LOBBY' && e.code === 'KeyB') {
-        triggerEmote();
+        openEmotePicker();
       }
 
       if (mode === 'FPS') {
@@ -5314,10 +5368,27 @@
 
         if (emoteTimer > 0) {
           emoteTimer -= dt;
-          heroGroup.position.y = Math.abs(Math.sin(t * 10)) * 0.35;
-          heroGroup.rotation.y = Math.sin(t * 6) * 0.55;
-          armRGroup.rotation.z = Math.sin(t * 14) * 0.9 - 1.4;
-          armLGroup.rotation.z = -Math.sin(t * 14) * 0.9 + 1.4;
+          if (activeEmoteType === 'wave') {
+            heroGroup.position.y = Math.abs(Math.sin(t * 5)) * 0.06;
+            heroGroup.rotation.y = Math.sin(t * 2) * 0.10;
+            armRGroup.rotation.z = -2.25 + Math.sin(t * 7) * 0.22;
+            armLGroup.rotation.z = 0.12;
+          } else if (activeEmoteType === 'victory') {
+            heroGroup.position.y = Math.abs(Math.sin(t * 8)) * 0.28;
+            heroGroup.rotation.y = Math.sin(t * 3) * 0.18;
+            armRGroup.rotation.z = -2.65;
+            armLGroup.rotation.z = 2.65;
+          } else if (activeEmoteType === 'flex') {
+            heroGroup.position.y = 0;
+            heroGroup.rotation.y = Math.sin(t * 5) * 0.20;
+            armRGroup.rotation.z = -2.35 + Math.sin(t * 8) * 0.12;
+            armLGroup.rotation.z = 2.35 - Math.sin(t * 8) * 0.12;
+          } else {
+            heroGroup.position.y = Math.abs(Math.sin(t * 10)) * 0.35;
+            heroGroup.rotation.y = Math.sin(t * 6) * 0.55;
+            armRGroup.rotation.z = Math.sin(t * 14) * 0.9 - 1.4;
+            armLGroup.rotation.z = -Math.sin(t * 14) * 0.9 + 1.4;
+          }
         } else {
           heroGroup.position.y = Math.sin(t * 2.2) * 0.04;
           heroGroup.rotation.y = Math.sin(t * 0.65) * 0.32;
