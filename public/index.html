@@ -2168,16 +2168,78 @@
       if (glooWalls.has(id)) return;
       const width = 6.2, height = 3.45, depth = 0.62;
       const group = new THREE.Group();
-      const iceMat = new THREE.MeshPhysicalMaterial({ color: 0xf4fbff, roughness: 0.34, metalness: 0.02, transmission: 0, transparent: false, opacity: 1, clearcoat: 0.72, emissive: 0x9bcce8, emissiveIntensity: 0.12 });
-      const ice = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), iceMat);
-      ice.position.y = height / 2; ice.castShadow = true; ice.receiveShadow = true; group.add(ice);
-      const ridgeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xb9e7ff, emissiveIntensity: 0.16, roughness: 0.3 });
-      for (let i=0;i<7;i++) {
-        const shard = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.9 + (i%3)*0.22, 5), ridgeMat);
-        shard.position.set(-2.7+i*0.9, height+0.22, 0); shard.rotation.z=(i%2?0.12:-0.12); group.add(shard);
+      // Parede Angelical: silhueta irregular e facetada, azul-violeta, inspirada na referência.
+      const outline = new THREE.Shape();
+      outline.moveTo(-3.05, 0.05);
+      outline.lineTo(-2.82, 1.65);
+      outline.lineTo(-2.48, 1.95);
+      outline.lineTo(-2.05, 1.78);
+      outline.lineTo(-1.35, 1.45);
+      outline.lineTo(-0.55, 1.72);
+      outline.lineTo(0.25, 1.62);
+      outline.lineTo(1.05, 1.88);
+      outline.lineTo(1.82, 1.55);
+      outline.lineTo(2.38, 2.18);
+      outline.lineTo(2.72, 2.08);
+      outline.lineTo(3.05, 0.1);
+      outline.lineTo(2.7, -1.25);
+      outline.lineTo(1.9, -1.58);
+      outline.lineTo(0.8, -1.68);
+      outline.lineTo(-0.6, -1.63);
+      outline.lineTo(-1.85, -1.52);
+      outline.lineTo(-2.75, -1.1);
+      outline.closePath();
+      const bodyGeo = new THREE.ExtrudeGeometry(outline, {depth:depth, bevelEnabled:true, bevelSegments:1, steps:1, bevelSize:0.12, bevelThickness:0.08, curveSegments:1});
+      bodyGeo.translate(0, 1.72, -depth/2);
+      const bodyMat = new THREE.MeshStandardMaterial({color:0x26349b, roughness:0.78, metalness:0.08, flatShading:true, emissive:0x111b55, emissiveIntensity:0.18});
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      body.castShadow = true; body.receiveShadow = true; group.add(body);
+
+      // Facetas grandes dão o aspecto de gelo esculpido em blocos.
+      const facetMat = [
+        new THREE.MeshStandardMaterial({color:0x3448bd, roughness:0.8, flatShading:true}),
+        new THREE.MeshStandardMaterial({color:0x17266f, roughness:0.82, flatShading:true}),
+        new THREE.MeshStandardMaterial({color:0x4057d0, roughness:0.78, flatShading:true})
+      ];
+      for (let i=0;i<11;i++) {
+        const fx=-2.65+(i%6)*1.05, fy=0.55+Math.floor(i/6)*0.85;
+        const facet=new THREE.Mesh(new THREE.ConeGeometry(0.62,0.72,4),facetMat[i%3]);
+        facet.position.set(fx,fy+0.7,depth/2+0.035);
+        facet.rotation.set(0,0,(i%2?0.3:-0.25));
+        facet.scale.set(1.15,0.78,0.12);
+        group.add(facet);
       }
-      const glow = new THREE.Mesh(new THREE.BoxGeometry(width+0.12,0.08,depth+0.18), new THREE.MeshBasicMaterial({color:0xeaf7ff,transparent:false,opacity:1}));
-      glow.position.y=0.12; group.add(glow);
+
+      const wingMat = new THREE.MeshStandardMaterial({color:0xf5fbff, roughness:0.48, metalness:0.03, side:THREE.DoubleSide, emissive:0x9ccfff, emissiveIntensity:0.08});
+      function addWing(side) {
+        const wing = new THREE.Shape();
+        const p = (a,b) => [a*side,b];
+        const pts = [[0.22,0.2],[0.72,0.72],[1.18,1.18],[1.42,1.58],[1.57,1.05],[1.48,0.72],[2.05,1.08],[2.0,0.63],[2.48,0.78],[2.28,0.28],[2.55,0.18],[2.18,-0.12],[2.02,-0.55],[1.78,-0.35],[1.55,-0.82],[1.3,-0.5],[0.95,-0.82],[0.72,-0.36],[0.38,-0.22]];
+        const first=p(...pts[0]); wing.moveTo(first[0],first[1]);
+        for(let i=1;i<pts.length;i++){const q=p(...pts[i]);wing.lineTo(q[0],q[1]);}
+        wing.closePath();
+        const mesh=new THREE.Mesh(new THREE.ShapeGeometry(wing),wingMat);
+        mesh.position.set(0,1.72,depth/2+0.19); mesh.scale.set(1,1,1); group.add(mesh);
+        // Penas internas em camadas, mantendo o desenho legível de longe.
+        const featherMat = new THREE.MeshStandardMaterial({color:0xd7efff,roughness:0.55,side:THREE.DoubleSide});
+        for(let i=0;i<4;i++){
+          const feather=new THREE.Mesh(new THREE.BoxGeometry(0.13,0.82-i*0.09,0.035),featherMat);
+          feather.position.set(side*(0.95+i*0.29),1.72+0.12-i*0.16,depth/2+0.205);
+          feather.rotation.z=side*(-0.58+i*0.16); group.add(feather);
+        }
+      }
+      addWing(-1); addWing(1);
+
+      const cyanMat = new THREE.MeshStandardMaterial({color:0x16dfff,emissive:0x00bfff,emissiveIntensity:0.9,roughness:0.3});
+      const centerLine = new THREE.Mesh(new THREE.BoxGeometry(0.075,2.55,0.045),cyanMat);
+      centerLine.position.set(0,1.72,depth/2+0.23); group.add(centerLine);
+      for(const side of [-1,1]){
+        const mark=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.62,0.045),cyanMat);
+        mark.position.set(side*0.32,1.95,depth/2+0.23); mark.rotation.z=side*0.52; group.add(mark);
+      }
+      const base = new THREE.Mesh(new THREE.BoxGeometry(width-0.25,0.12,depth+0.16),new THREE.MeshStandardMaterial({color:0x17235f,roughness:0.8}));
+      base.position.y=0.12; group.add(base);
+
       group.position.set(x,0,z); group.rotation.y=yaw; arenaGroup.add(group);
       const halfX=Math.abs(Math.cos(yaw))*width/2+Math.abs(Math.sin(yaw))*depth/2;
       const halfZ=Math.abs(Math.sin(yaw))*width/2+Math.abs(Math.cos(yaw))*depth/2;
@@ -2187,7 +2249,7 @@
       glooWalls.set(id,entry);
       return entry;
     }
-    function removeGlooWall(id) {
+        function removeGlooWall(id) {
       const entry=glooWalls.get(id); if(!entry)return;
       clearTimeout(entry.timer); arenaGroup.remove(entry.group);
       const index=colliders.indexOf(entry.collider); if(index>=0)colliders.splice(index,1);
