@@ -2747,19 +2747,30 @@
         createBoxObstacle(x + center, windowTop, frontZ, windowWidth, h - windowTop, t, wallMat);
       }
       createBoxObstacle(x, doorH, frontZ, doorW, h - doorH, t, wallMat);
-      // Telhado de duas águas: duas partes alinhadas no mesmo cume, sem sobreposição torta.
-      const roofRise = 2.35;
-      const roofAngle = Math.atan2(roofRise, w / 2);
-      const roofSlopeLength = Math.hypot(w / 2, roofRise) + 0.18;
-      const roofY = h + roofRise / 2 + 0.12;
-      const roofA = new THREE.Mesh(new THREE.BoxGeometry(roofSlopeLength, 0.32, d + 1.2), roofMat);
-      roofA.position.set(x - w / 4, roofY, z);
-      roofA.rotation.z = roofAngle;
-      roofA.castShadow = true; roofA.receiveShadow = true; arenaGroup.add(roofA);
-      const roofB = new THREE.Mesh(new THREE.BoxGeometry(roofSlopeLength, 0.32, d + 1.2), roofMat);
-      roofB.position.set(x + w / 4, roofY, z);
-      roofB.rotation.z = -roofAngle;
-      roofB.castShadow = true; roofB.receiveShadow = true; arenaGroup.add(roofB);
+      // Telhado plano no estilo da referência: laje bege, platibanda vermelha e volume elevado.
+      const roofY = h + 0.18;
+      const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(w + 0.72, 0.34, d + 0.72), roofMat);
+      roofSlab.position.set(x, roofY, z);
+      roofSlab.castShadow = true; roofSlab.receiveShadow = true; arenaGroup.add(roofSlab);
+      const parapetMat = trimMat;
+      const parapetH = 0.48, parapetT = 0.42;
+      const parapetY = h + 0.42;
+      for (const [px,pz,pw,pd] of [
+        [x, z-d/2, w+0.25, parapetT],
+        [x-w/2, z, parapetT, d+0.2],
+        [x+w/2, z, parapetT, d+0.2],
+        [x, z+d/2, w+0.25, parapetT]
+      ]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(pw,parapetH,pd),parapetMat);
+        rail.position.set(px,parapetY,pz); rail.castShadow=true; arenaGroup.add(rail);
+      }
+      // Pequeno cômodo técnico elevado no fundo do terraço, como na imagem enviada.
+      const rooftopRoom = new THREE.Mesh(new THREE.BoxGeometry(3.35,2.75,3.25),wallMat);
+      rooftopRoom.position.set(x-3.9,h+1.55,z-2.65);
+      rooftopRoom.castShadow=true; rooftopRoom.receiveShadow=true; arenaGroup.add(rooftopRoom);
+      const rooftopCap = new THREE.Mesh(new THREE.BoxGeometry(3.5,0.22,3.4),roofMat);
+      rooftopCap.position.set(x-3.9,h+2.98,z-2.65);
+      rooftopCap.castShadow=true; arenaGroup.add(rooftopCap);
       // Batentes decorativos sem colisão; a entrada fica totalmente aberta.
       createBoxObstacle(x - doorW / 2 - 0.12, 0, frontZ + 0.34, 0.24, doorH, 0.28, trimMat, false);
       createBoxObstacle(x + doorW / 2 + 0.12, 0, frontZ + 0.34, 0.24, doorH, 0.28, trimMat, false);
@@ -2784,17 +2795,13 @@
 
 
     function addColorfulResidentialDistrict(spots) {
-      const palette = [
-        [0xd6c6a8, 0x713f32], [0xc6d5df, 0x354b68], [0xe0b879, 0x8b4b32],
-        [0xb8c9a5, 0x465d3a], [0xd8b9c8, 0x70445b], [0xc9c3e2, 0x514b80],
-        [0xe1d7bd, 0x59636b], [0xb9d6d0, 0x356b70], [0xd0b18e, 0x65452e],
-        [0xc5cbd4, 0x48515f]
-      ];
+      // Todas as casas seguem o mesmo conjunto de cores da referência.
+      const palette = Array.from({length:10}, () => [0x91aa9b, 0xc9b98e]);
       spots.forEach(([x, z], index) => {
         const [wallColor, roofColor] = palette[index % palette.length];
         const wall = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.9, bumpMap: brickBumpTex, bumpScale: 0.035 });
         const roof = new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.88 });
-        const trim = new THREE.MeshStandardMaterial({ color: 0x51483d, roughness: 0.82 });
+        const trim = new THREE.MeshStandardMaterial({ color: 0x9a4b3e, roughness: 0.82 });
         const glass = new THREE.MeshStandardMaterial({ color: 0x4f91a8, roughness: 0.22, metalness: 0.25, emissive: 0x102a35 });
         createWalkableHouse(x, z, wall, roof, trim, glass);
       });
