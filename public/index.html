@@ -4927,8 +4927,10 @@
       const picker = document.getElementById('emote-picker');
       if (picker && !picker.classList.contains('hidden')) return;
       const rect = canvas.getBoundingClientRect();
-      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      const mouse = new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+      );
       camera.updateMatrixWorld();
       scene.updateMatrixWorld(true);
       raycaster.setFromCamera(mouse, camera);
