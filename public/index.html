@@ -1382,7 +1382,79 @@
       .mode-choice-title { font-size:1.2rem; }
       .mode-select-heading { font-size:1rem; }
     }
-  </style>
+  
+    /* SIGMAS FIRE lobby - composição inspirada na referência Free Fire enviada */
+    #lobby-ui { background:linear-gradient(180deg,rgba(18,20,42,.08),rgba(7,12,25,.06) 58%,rgba(3,7,15,.38)); }
+    .top-nav { height:58px; padding:7px 18px; background:linear-gradient(180deg,rgba(7,10,22,.72),rgba(7,10,22,.12)); }
+    .nav-left {
+      position:fixed; left:14px; top:86px; bottom:78px; width:158px; max-width:none;
+      display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start;
+      gap:5px; padding:10px 8px; overflow-y:auto; overflow-x:hidden;
+      border-radius:8px; background:linear-gradient(90deg,rgba(9,12,22,.86),rgba(9,12,22,.48));
+      border:1px solid rgba(255,255,255,.12); backdrop-filter:blur(8px);
+    }
+    .nav-search-btn { display:none; }
+    .nav-tab {
+      width:100%; text-align:left; padding:9px 10px; border-radius:5px;
+      font-size:.76rem; letter-spacing:.5px; background:transparent;
+      border-bottom:1px solid rgba(255,255,255,.08); color:#f8fafc;
+    }
+    .nav-tab::before { content:"◆"; display:inline-block; width:18px; color:#fbbf24; font-size:.65rem; }
+    .nav-tab.active { background:linear-gradient(90deg,rgba(245,158,11,.38),rgba(245,158,11,.05)); color:#fde68a; box-shadow:inset 3px 0 #f59e0b; }
+    .nav-right {
+      position:fixed; left:16px; right:auto; top:10px; padding:6px 10px;
+      border-radius:7px; background:rgba(5,10,20,.72); border:1px solid rgba(255,255,255,.14);
+    }
+    .nav-right .currency-pill { font-size:.9rem; }
+    .nav-right .profile-avatar { display:none; }
+    .top-nav::after {
+      content:"SIGMAS FIRE"; position:fixed; top:12px; left:50%; transform:translateX(-50%);
+      color:#fff; font:900 1.2rem 'Chakra Petch',sans-serif; letter-spacing:2px;
+      text-shadow:0 2px 8px #000; pointer-events:none;
+    }
+    #play-panel {
+      left:auto; right:18px; bottom:12px; width:min(300px,34vw);
+      padding:0; border:0; background:transparent; box-shadow:none;
+    }
+    #mode-banner, .mp-lobby-bar, #btn-change-map, #btn-squad-mode { display:none !important; }
+    .btn-play-mp { margin:0 0 8px; padding:8px 12px; border-radius:6px; font-size:.78rem; background:rgba(5,65,100,.88); border:1px solid rgba(125,211,252,.72); }
+    .btn-play-main {
+      min-height:62px; padding:12px 18px; border:2px solid #ffe7a0; border-radius:4px;
+      background:linear-gradient(105deg,#f59e0b,#facc15 58%,#fb923c); color:#fff;
+      font-size:clamp(1.45rem,2.5vw,2rem); letter-spacing:.5px;
+      text-shadow:0 2px 4px rgba(100,45,0,.65);
+      box-shadow:0 6px 0 rgba(124,58,12,.72),0 10px 28px rgba(251,146,60,.4);
+      transform:skewX(-5deg);
+    }
+    #hero-tag-overlay { left:50%; top:8%; transform:translateX(-50%); }
+    #right-rank-stack { right:18px; top:76px; bottom:auto; }
+    .bottom-bar {
+      left:12px; right:auto; bottom:8px; width:min(48vw,430px); height:40px;
+      padding:0 8px; justify-content:flex-start; background:rgba(5,10,20,.62);
+      border:1px solid rgba(255,255,255,.12); border-radius:7px;
+    }
+    .bottom-hints { display:none; }
+    .bottom-actions { margin:0; }
+    .lobby-action-btn { padding:6px 10px; border-radius:5px; background:rgba(8,20,38,.72); font-size:.72rem; }
+    #lobby-operator-2d { left:50%; bottom:1%; width:clamp(190px,24vw,320px); height:min(66vh,520px); }
+    @media(max-width:760px) {
+      .top-nav { padding:5px; }
+      .nav-left { left:5px; top:76px; bottom:68px; width:112px; padding:6px 4px; gap:3px; }
+      .nav-tab { font-size:.58rem; padding:8px 5px; }
+      .nav-tab::before { width:13px; }
+      .nav-right { left:5px; top:5px; }
+      .top-nav::after { top:12px; font-size:.88rem; }
+      #play-panel { right:8px; bottom:8px; width:min(190px,48vw); }
+      .btn-play-main { min-height:48px; font-size:1.15rem; padding:8px; }
+      #right-rank-stack { right:5px; top:58px; transform:scale(.72); transform-origin:top right; }
+      .bottom-bar { left:5px; bottom:5px; width:auto; max-width:42vw; }
+      .bottom-actions { display:flex; }
+      .lobby-action-btn { font-size:.58rem; padding:5px 7px; }
+      #hero-tag-overlay { left:54%; top:9%; }
+      #lobby-operator-2d { left:56%; bottom:3%; width:38vw; height:48vh; }
+    }
+
+</style>
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -1445,7 +1517,7 @@
       <button id="btn-squad-mode" class="btn-squad">DUO - FILL</button>
       <button id="btn-play-multiplayer" class="btn-play-mp">🌐 JOGAR MULTIPLAYER</button>
 
-      <button id="btn-play-lobby" class="btn-play-main">UNITE BATTLE</button>
+      <button id="btn-play-lobby" class="btn-play-main">START</button>
     </aside>
 
     <div id="mode-select-overlay" role="dialog" aria-modal="true" aria-label="Selecionar modo de jogo">
