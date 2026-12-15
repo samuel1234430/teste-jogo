@@ -3595,8 +3595,8 @@
         }
       }
 
-      player.pos.x = Math.max(-52, Math.min(52, player.pos.x));
-      player.pos.z = Math.max(-52, Math.min(52, player.pos.z));
+      player.pos.x = Math.max(-85.5, Math.min(85.5, player.pos.x));
+      player.pos.z = Math.max(-85.5, Math.min(85.5, player.pos.z));
 
       if (player.grounded && !player.sliding && wishLen > 0.1) {
         player.stepDist += Math.hypot(player.vel.x, player.vel.z) * dt;
@@ -3877,9 +3877,9 @@
           }
         }
       }
-      bot.pos.x = Math.max(-48, Math.min(48, nextX));
+      bot.pos.x = Math.max(-84.5, Math.min(84.5, nextX));
 
-      let nextZ = Math.max(-48, Math.min(48, bot.pos.z + deltaZ));
+      let nextZ = Math.max(-84.5, Math.min(84.5, bot.pos.z + deltaZ));
       for (const box of colliders) {
         if (headY <= box.minY + 0.05 || footY >= box.maxY - 0.12) continue;
         if (bot.pos.x + radius <= box.minX || bot.pos.x - radius >= box.maxX) continue;
@@ -3893,7 +3893,7 @@
           }
         }
       }
-      bot.pos.z = Math.max(-48, Math.min(48, nextZ));
+      bot.pos.z = Math.max(-84.5, Math.min(84.5, nextZ));
       bot.pos.y = getFloorHeightAt(bot.pos.x, bot.pos.z);
     }
 
