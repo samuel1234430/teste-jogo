@@ -71,7 +71,7 @@ function blocked(x, z, elevation = 0, room = null) {
     if (wall.expiresAt <= now || (room && wall.room !== room)) continue;
     const dx=x-wall.x, dz=z-wall.z, c=Math.cos(wall.yaw), sn=Math.sin(wall.yaw);
     const localX=dx*c-dz*sn, localZ=dx*sn+dz*c;
-    if (Math.abs(localX) < 3.55 && Math.abs(localZ) < 0.95) return true;
+    if (Math.abs(localX) < 3.8 + PLAYER_RADIUS && Math.abs(localZ) < 0.525 + PLAYER_RADIUS) return true;
   }
   return false;
 }
@@ -94,7 +94,7 @@ function lineBlocked(x1, z1, x2, z2, room = null) {
       if(wall.expiresAt<=now || (room && wall.room!==room))continue;
       const dx=x-wall.x,dz=z-wall.z,c=Math.cos(wall.yaw),sn=Math.sin(wall.yaw);
       const lx=dx*c-dz*sn,lz=dx*sn+dz*c;
-      if(Math.abs(lx)<=3.1 && Math.abs(lz)<=0.34)return true;
+      if(Math.abs(lx)<=3.8 && Math.abs(lz)<=0.525)return true;
     }
   }
   return false;
