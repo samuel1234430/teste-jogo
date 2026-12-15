@@ -2241,11 +2241,12 @@
       base.position.y=0.12; group.add(base);
 
       group.position.set(x,0,z); group.rotation.y=yaw; arenaGroup.add(group);
-      // Colisor compacto: evita que o retângulo envolvente da rotação crie uma área invisível grande.
-      // A parede usa a mesma orientação visual, mas a colisão mantém a espessura real no eixo dominante.
+      // A colisão usa a caixa envolvente correta da parede já rotacionada.
+      // Antes, a espessura era trocada por largura/profundidade em ângulos diagonais,
+      // deixando grandes aberturas no colisor e permitindo atravessar o centro do gelo.
       const c=Math.abs(Math.cos(yaw)), sn=Math.abs(Math.sin(yaw));
-      const halfX = c >= sn ? width/2 : depth/2;
-      const halfZ = c >= sn ? depth/2 : width/2;
+      const halfX = c*(width/2) + sn*(depth/2);
+      const halfZ = sn*(width/2) + c*(depth/2);
       const collider={minX:x-halfX,minY:0,minZ:z-halfZ,maxX:x+halfX,maxY:3.9,maxZ:z+halfZ};
       colliders.push(collider);
       const entry={group,collider,timer:setTimeout(()=>removeGlooWall(id),30000)};
