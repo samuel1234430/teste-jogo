@@ -2515,24 +2515,28 @@
     // Emote Bandeirão: Chamas da Vitória — bandeira erguida e círculo de fogo.
     const victoryFlagGroup = new THREE.Group();
     victoryFlagGroup.visible = false;
-    victoryFlagGroup.position.set(-0.68, 1.78, 0.28);
-    const flagPoleMat = new THREE.MeshStandardMaterial({color:0x252a35,metalness:0.75,roughness:0.28});
-    const flagClothMat = new THREE.MeshStandardMaterial({color:0x4b1017,roughness:0.82,side:THREE.DoubleSide,emissive:0x260507,emissiveIntensity:0.35});
-    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,2.05,8),flagPoleMat);
-    flagPole.position.set(0,0.95,0);
+    // Bandeirão inspirado na referência: mastro alto plantado ao lado do operador e tecido grande.
+    victoryFlagGroup.position.set(-0.92, 0.02, 0.18);
+    const flagPoleMat = new THREE.MeshStandardMaterial({color:0x252a35,metalness:0.72,roughness:0.3});
+    const flagClothMat = new THREE.MeshStandardMaterial({color:0x321016,roughness:0.9,side:THREE.DoubleSide,emissive:0x260507,emissiveIntensity:0.22});
+    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.065,3.35,10),flagPoleMat);
+    flagPole.position.set(0,1.62,0);
     victoryFlagGroup.add(flagPole);
-    const flagCloth = new THREE.Mesh(new THREE.PlaneGeometry(1.48,0.92,8,5),flagClothMat);
-    flagCloth.position.set(0.77,1.40,0.015);
-    flagCloth.rotation.y = -0.08;
+    const flagCloth = new THREE.Mesh(new THREE.PlaneGeometry(2.18,2.28,16,12),flagClothMat);
+    flagCloth.position.set(1.12,2.43,0.025);
+    flagCloth.rotation.y = -0.06;
     victoryFlagGroup.add(flagCloth);
-    const skullMat = new THREE.MeshStandardMaterial({color:0xf5e9d0,roughness:0.9});
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.20,8,6),skullMat);
-    skull.scale.set(1.1,0.9,0.24); skull.position.set(0.77,1.43,0.055);
+    const flagClothBase = Float32Array.from(flagCloth.geometry.attributes.position.array);
+    const skullMat = new THREE.MeshStandardMaterial({color:0xd8d0c0,roughness:0.95});
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.34,10,8),skullMat);
+    skull.scale.set(1.12,0.92,0.18); skull.position.set(1.12,2.48,0.075);
     victoryFlagGroup.add(skull);
-    [-0.075,0.075].forEach(x => {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045,6,5),new THREE.MeshBasicMaterial({color:0x271015}));
-      eye.position.set(0.77+x,1.46,0.11); victoryFlagGroup.add(eye);
+    [-0.12,0.12].forEach(x => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075,8,6),new THREE.MeshBasicMaterial({color:0x271015}));
+      eye.position.set(1.12+x,2.53,0.14); victoryFlagGroup.add(eye);
     });
+    const bannerMark = new THREE.Mesh(new THREE.TorusGeometry(0.47,0.035,6,24),new THREE.MeshBasicMaterial({color:0xd7c7a8}));
+    bannerMark.position.set(1.12,2.48,0.12); victoryFlagGroup.add(bannerMark);
     const flameMat = new THREE.MeshStandardMaterial({color:0xff7a18,emissive:0xff4b08,emissiveIntensity:1.35,transparent:true,opacity:0.88});
     const fireRing = new THREE.Mesh(new THREE.TorusGeometry(0.92,0.075,8,32),flameMat);
     fireRing.rotation.x = Math.PI/2; fireRing.position.set(0,0.10,0.12);
@@ -4954,7 +4958,7 @@
       closeEmotePicker();
       sfx.init();
       sfx.playEmote();
-      emoteTimer = type === 'flag' ? 3.4 : (type === 'victory' ? 2.8 : 2.2);
+      emoteTimer = type === 'flag' ? 5.0 : (type === 'victory' ? 2.8 : 2.2);
       if (victoryFlagGroup) victoryFlagGroup.visible = type === 'flag';
       if (flameGroup) flameGroup.visible = type === 'flag';
       showLobbyToast('Emote: ' + ({dance:'Dança',wave:'Saudação',victory:'Vitória',flex:'Comemoração',flag:'Bandeirão: Chamas da Vitória'}[type] || 'Dança'));
@@ -5410,12 +5414,18 @@
         if (emoteTimer > 0) {
           emoteTimer -= dt;
           if (activeEmoteType === 'flag') {
-            heroGroup.position.y = Math.abs(Math.sin(t * 7)) * 0.08;
-            heroGroup.rotation.y = Math.sin(t * 2.5) * 0.10;
-            armRGroup.rotation.z = -2.72 + Math.sin(t * 5) * 0.08;
-            armLGroup.rotation.z = 2.72 - Math.sin(t * 5) * 0.08;
-            victoryFlagGroup.rotation.z = Math.sin(t * 7) * 0.12;
-            flagCloth.rotation.z = Math.sin(t * 8) * 0.10;
+            heroGroup.position.y = Math.abs(Math.sin(t * 3.2)) * 0.035;
+            heroGroup.rotation.y = Math.sin(t * 1.6) * 0.045;
+            armRGroup.rotation.z = -0.92 + Math.sin(t * 2.4) * 0.06;
+            armLGroup.rotation.z = 0.82 - Math.sin(t * 2.4) * 0.05;
+            victoryFlagGroup.rotation.z = Math.sin(t * 2.1) * 0.035;
+            const clothPos = flagCloth.geometry.attributes.position;
+            for (let vi = 0; vi < clothPos.count; vi++) {
+              const bx = flagClothBase[vi * 3], by = flagClothBase[vi * 3 + 1];
+              clothPos.array[vi * 3 + 2] = flagClothBase[vi * 3 + 2] + Math.sin(t * 5.2 + bx * 2.4 + by * 1.1) * 0.13 * (bx / 1.09 + 1) * 0.5;
+            }
+            clothPos.needsUpdate = true;
+            flagCloth.geometry.computeVertexNormals();
             flameGroup.rotation.y = t * 1.8;
             const pulse = 1 + Math.sin(t * 12) * 0.07;
             flameGroup.scale.set(pulse,pulse,pulse);
@@ -5444,7 +5454,12 @@
           if (victoryFlagGroup) victoryFlagGroup.visible = false;
           if (flameGroup) flameGroup.visible = false;
           victoryFlagGroup.rotation.z = 0;
-          flagCloth.rotation.z = 0;
+          const clothPos = flagCloth.geometry.attributes.position;
+          for (let vi = 0; vi < clothPos.count; vi++) {
+            clothPos.array[vi * 3 + 2] = flagClothBase[vi * 3 + 2];
+          }
+          clothPos.needsUpdate = true;
+          flagCloth.geometry.computeVertexNormals();
           flameGroup.scale.set(1,1,1);
           heroGroup.position.y = Math.sin(t * 2.2) * 0.04;
           heroGroup.rotation.y = Math.sin(t * 0.65) * 0.32;
