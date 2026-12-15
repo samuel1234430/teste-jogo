@@ -3598,7 +3598,7 @@
       nexSocket.on('joined', syncServerPlayer); nexSocket.on('moved', syncServerPlayer);
       nexSocket.on('glooPlaced', wall => { if(wall && wall.id && wall.owner!==nexSocket.id) createGlooWall(wall.x,wall.z,wall.yaw,wall.id); });
       nexSocket.on('left', id => { mpManager.remotePeers.delete(id); const mesh=mpManager.peerMeshes.get(id); if(mesh) fpsGroup.remove(mesh); mpManager.peerMeshes.delete(id); mpManager.updateUI(); });
-      nexSocket.on('stats', stats => { if(Number.isFinite(stats.health)) player.hp=stats.health; if(Number.isFinite(stats.kills)) player.kills=stats.kills; if(stats.team) playerTeam=stats.team; if(stats.teamScore) updateTeamScore(stats.teamScore); updateHudVitals(); const k=document.getElementById('kills-val'); if(k) k.textContent=player.kills; mpManager.updateUI(); });
+      nexSocket.on('stats', stats => { if(Number.isFinite(stats.health)) player.hp=stats.health; if(Number.isFinite(stats.kills)) player.kills=stats.kills; playerTeam=stats.team||null; if(stats.teamScore) updateTeamScore(stats.teamScore); updateHudVitals(); const k=document.getElementById('kills-val'); if(k) k.textContent=player.kills; mpManager.updateUI(); });
       nexSocket.on('teamScore', updateTeamScore);
       nexSocket.on('teamMatchOver', result => showLobbyToast(result.winner === playerTeam ? 'VITÓRIA DO SEU TIME! 🏆' : 'SEU TIME FOI DERROTADO!'));
       nexSocket.on('hit', hit => { if(hit && hit.shooterId===nexSocket.id) showHitmarker(false); if(hit && hit.targetId===nexSocket.id) { const f=document.getElementById('damage-flash'); if(f) { f.style.opacity='1'; setTimeout(()=>f.style.opacity='0',130); } } });
@@ -4699,6 +4699,8 @@
       closeModeSelect();
       pendingMultiplayerMode = 'solo';
       multiplayerEnabled = false;
+      playerTeam = null;
+      const teamHud = document.getElementById('team-score-hud'); if (teamHud) teamHud.style.display = 'none';
       if (nexSocket && nexSocket.connected) { nexSocket.emit('joinRoom', { room: 'PUBLIC', mode: 'solo' }); }
       enterFpsMode();
     });
