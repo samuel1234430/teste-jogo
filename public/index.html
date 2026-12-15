@@ -2326,6 +2326,37 @@
         addColliderBox(x - 2.35, 0, z - 2.65, x + 2.35, 4.0, z + 4.8);
       };
 
+      // Árvores low-poly nas bordas do mapa: copa em camadas e tronco com colisão.
+      const addTree = (x, z, scale = 1, variant = 0) => {
+        const tree = new THREE.Group();
+        const trunkMat = new THREE.MeshStandardMaterial({ color: variant % 2 ? 0x65452f : 0x795033, roughness: 1 });
+        const leafMats = [
+          new THREE.MeshStandardMaterial({ color: variant % 2 ? 0x245b35 : 0x2f6b38, roughness: 1 }),
+          new THREE.MeshStandardMaterial({ color: variant % 2 ? 0x347b43 : 0x438b45, roughness: 1 }),
+          new THREE.MeshStandardMaterial({ color: variant % 2 ? 0x173f2b : 0x20532e, roughness: 1 })
+        ];
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 2.8, 7), trunkMat);
+        trunk.position.y = 1.4; trunk.castShadow = true; tree.add(trunk);
+        const crown1 = new THREE.Mesh(new THREE.ConeGeometry(2.15, 3.5, 7), leafMats[0]);
+        crown1.position.y = 3.55; crown1.castShadow = true; tree.add(crown1);
+        const crown2 = new THREE.Mesh(new THREE.ConeGeometry(1.72, 3.0, 7), leafMats[1]);
+        crown2.position.y = 5.0; crown2.castShadow = true; tree.add(crown2);
+        const crown3 = new THREE.Mesh(new THREE.ConeGeometry(1.22, 2.45, 7), leafMats[2]);
+        crown3.position.y = 6.35; crown3.castShadow = true; tree.add(crown3);
+        tree.position.set(x, 0, z);
+        tree.scale.setScalar(scale);
+        arenaGroup.add(tree);
+        addColliderBox(x - 0.48 * scale, 0, z - 0.48 * scale, x + 0.48 * scale, 2.9 * scale, z + 0.48 * scale);
+      };
+      const addTreeDistrict = () => {
+        const treeSpots = [
+          [-76,-66],[-75,-24],[-76,16],[-74,68],
+          [76,-66],[75,-24],[76,18],[74,68],
+          [-28,-76],[18,-76],[-24,76],[34,76]
+        ];
+        treeSpots.forEach(([x,z], i) => addTree(x, z, i % 3 === 0 ? 1.12 : 0.92, i));
+      };
+
       const isNaturalGrass = m.id !== 'neonfoundry';
       const groundMat = new THREE.MeshStandardMaterial({
         // Dustyard também recebe o gramado pixel art; somente Neon Foundry mantém piso industrial.
@@ -2436,6 +2467,7 @@
         const houseTrimMat = new THREE.MeshStandardMaterial({ color: 0x51483d, roughness: 0.82 });
         const houseGlassMat = new THREE.MeshStandardMaterial({ color: 0x4f91a8, roughness: 0.22, metalness: 0.25, emissive: 0x102a35 });
         addColorfulResidentialDistrict([[-52,-52],[0,-58],[52,-52],[-58,-15],[58,-15],[-58,25],[58,25],[-40,58],[10,58],[52,58]]);
+        addTreeDistrict();
 
         // Caminhões estacionados nas laterais, sem bloquear a avenida.
         addTruck(-24, -43, 0x1e3a5f, 0);
@@ -2485,6 +2517,7 @@
         const houseTrimMat = new THREE.MeshStandardMaterial({ color: 0x51483d, roughness: 0.82 });
         const houseGlassMat = new THREE.MeshStandardMaterial({ color: 0x4f91a8, roughness: 0.22, metalness: 0.25, emissive: 0x102a35 });
         addColorfulResidentialDistrict([[-52,-52],[0,-58],[52,-52],[-58,-15],[58,-15],[-58,25],[58,25],[-40,58],[10,58],[52,58]]);
+        addTreeDistrict();
 
         // Caminhões nas áreas laterais, mantendo a avenida central livre.
         addTruck(-27, -43, 0x1e3a5f, 0);
