@@ -2168,15 +2168,15 @@
       if (glooWalls.has(id)) return;
       const width = 6.2, height = 3.45, depth = 0.62;
       const group = new THREE.Group();
-      const iceMat = new THREE.MeshPhysicalMaterial({ color: 0x8bdcf5, roughness: 0.2, metalness: 0.08, transmission: 0.12, transparent: true, opacity: 0.88, clearcoat: 0.9, emissive: 0x164e75, emissiveIntensity: 0.22 });
+      const iceMat = new THREE.MeshPhysicalMaterial({ color: 0xf4fbff, roughness: 0.34, metalness: 0.02, transmission: 0, transparent: false, opacity: 1, clearcoat: 0.72, emissive: 0x9bcce8, emissiveIntensity: 0.12 });
       const ice = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), iceMat);
       ice.position.y = height / 2; ice.castShadow = true; ice.receiveShadow = true; group.add(ice);
-      const ridgeMat = new THREE.MeshStandardMaterial({ color: 0xdff7ff, emissive: 0x38bdf8, emissiveIntensity: 0.34, roughness: 0.24 });
+      const ridgeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xb9e7ff, emissiveIntensity: 0.16, roughness: 0.3 });
       for (let i=0;i<7;i++) {
         const shard = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.9 + (i%3)*0.22, 5), ridgeMat);
         shard.position.set(-2.7+i*0.9, height+0.22, 0); shard.rotation.z=(i%2?0.12:-0.12); group.add(shard);
       }
-      const glow = new THREE.Mesh(new THREE.BoxGeometry(width+0.12,0.08,depth+0.18), new THREE.MeshBasicMaterial({color:0x7dd3fc,transparent:true,opacity:0.62}));
+      const glow = new THREE.Mesh(new THREE.BoxGeometry(width+0.12,0.08,depth+0.18), new THREE.MeshBasicMaterial({color:0xeaf7ff,transparent:false,opacity:1}));
       glow.position.y=0.12; group.add(glow);
       group.position.set(x,0,z); group.rotation.y=yaw; arenaGroup.add(group);
       const halfX=Math.abs(Math.cos(yaw))*width/2+Math.abs(Math.sin(yaw))*depth/2;
