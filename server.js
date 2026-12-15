@@ -133,8 +133,8 @@ function normalizeRoom(value) {
 function joinPlayerRoom(socket, p, requestedRoom, requestedMode = 'solo') {
   const room = normalizeRoom(requestedRoom);
   const gameMode = requestedMode === 'team-deathmatch' ? 'team-deathmatch' : 'solo';
-  if (p.room === room) return;
-  if (p.room) {
+  if (p.room === room && p.gameMode === gameMode) return;
+  if (p.room && p.room !== room) {
     socket.leave(p.room);
     socket.to(p.room).emit('left', p.id);
   }
