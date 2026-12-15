@@ -420,31 +420,41 @@
       text-transform: uppercase;
     }
 
-    #skin-quick-dock { display: none !important; }
     #skin-quick-dock {
       position: absolute;
-      left: 50%;
-      bottom: 84px;
-      transform: translateX(-50%);
+      left: 18px;
+      top: 112px;
+      bottom: 96px;
+      width: 214px;
       display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 12px;
-      border-radius: 10px;
-      background: rgba(7, 16, 33, 0.76);
-      border: 1px solid rgba(125, 211, 252, 0.35);
-      backdrop-filter: blur(8px);
+      flex-direction: column;
+      align-items: stretch;
+      gap: 9px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(7, 16, 33, 0.88);
+      border: 1px solid rgba(125, 211, 252, 0.48);
+      backdrop-filter: blur(10px);
       pointer-events: auto;
-      max-width: calc(100vw - 340px);
-      overflow-x: auto;
+      overflow-y: auto;
+      z-index: 30;
     }
-
+    #skin-quick-dock::before {
+      content: "SELECIONAR OPERADOR";
+      color: #fde047;
+      font: 700 0.82rem 'Chakra Petch', sans-serif;
+      letter-spacing: .6px;
+      padding: 2px 3px 5px;
+    }
     @media (max-width: 900px) {
       #skin-quick-dock {
-        left: 24px;
-        bottom: 430px;
-        transform: none;
-        max-width: calc(100vw - 48px);
+        left: 8px;
+        top: 86px;
+        bottom: 104px;
+        width: 174px;
+        max-width: 42vw;
+        padding: 8px;
+        gap: 7px;
       }
     }
 
@@ -4433,10 +4443,46 @@
       setTimeout(() => toast.classList.remove('show'), 2200);
     }
 
-    // A seleção de personagem e skins agora fica somente no LOCKER.
+    // Barra fixa de seleção de operadores na lateral esquerda do lobby.
     function renderSkinDock() {
       const dock = document.getElementById('skin-quick-dock');
-      if (dock) dock.innerHTML = '';
+      if (!dock) return;
+      dock.innerHTML = '';
+      const characterIds = ['hayato_blue','pixel_rebel','pink_shadow','minecraft_adventurer','minecraft_blue'];
+      characterIds.forEach(id => {
+        const sk = SKINS[id];
+        if (!sk) return;
+        const owned = unlockedSkins.has(sk.id);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'skin-chip' + (sk.id === currentSkinId ? ' active' : '');
+        card.style.cssText = 'width:100%;min-height:54px;justify-content:flex-start;white-space:normal;text-align:left;padding:9px;background:rgba(15,23,42,.88);';
+        const swatch = document.createElement('span');
+        swatch.className = 'skin-swatch';
+        swatch.style.background = '#' + sk.armorColor.toString(16).padStart(6,'0');
+        const label = document.createElement('span');
+        label.style.cssText = 'display:flex;flex-direction:column;gap:3px;min-width:0;';
+        const name = document.createElement('b');
+        name.textContent = sk.name;
+        name.style.cssText = 'font:700 .76rem "Chakra Petch",sans-serif;';
+        const status = document.createElement('small');
+        status.textContent = sk.id === currentSkinId ? 'EQUIPADO ✓' : (owned ? 'DISPONÍVEL' : sk.price + ' V');
+        status.style.cssText = 'font-size:.62rem;color:#cbd5e1;';
+        label.append(name,status);
+        card.append(swatch,label);
+        card.addEventListener('click', () => {
+          if (!owned) {
+            if (vBucks < sk.price) { showLobbyToast('Saldo V insuficiente'); return; }
+            vBucks -= sk.price;
+            unlockedSkins.add(sk.id);
+            const vbEl = document.getElementById('lobby-vbucks');
+            if (vbEl) vbEl.textContent = vBucks;
+          }
+          applySkinToHero(sk.id);
+          showLobbyToast((owned ? 'Equipado: ' : 'Desbloqueado e equipado: ') + sk.name);
+        });
+        dock.appendChild(card);
+      });
     }
 
     let lockerCategory = 'CHARACTERS';
