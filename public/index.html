@@ -1123,6 +1123,122 @@
       }
     }
 
+
+    /* SIGMAS FIRE lobby: composição inspirada na referência enviada */
+    #lobby-ui {
+      background:
+        linear-gradient(180deg, rgba(8,20,42,.12) 0%, rgba(8,20,42,0) 48%, rgba(4,10,24,.35) 100%);
+    }
+    .top-nav {
+      height: 62px;
+      padding: 8px 18px;
+      background: linear-gradient(180deg, rgba(3,12,28,.38), transparent);
+    }
+    .nav-left {
+      position: fixed;
+      left: 18px;
+      bottom: 12px;
+      top: auto;
+      max-width: min(72vw, 760px);
+      gap: 7px;
+      padding: 7px 10px;
+      border-radius: 14px;
+      background: rgba(8,20,38,.58);
+      backdrop-filter: blur(9px);
+      border: 1px solid rgba(255,255,255,.13);
+    }
+    .nav-tab {
+      font-size: .72rem;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(255,255,255,.08);
+      text-shadow: 0 1px 4px rgba(0,0,0,.7);
+    }
+    .nav-tab.active {
+      background: linear-gradient(135deg,#7c3aed,#2563eb);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(96,165,250,.42);
+    }
+    .nav-right {
+      position: fixed;
+      top: 10px;
+      right: 18px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: rgba(8,20,38,.52);
+      backdrop-filter: blur(8px);
+    }
+    #play-panel {
+      left: auto;
+      right: 22px;
+      bottom: 78px;
+      width: min(270px, calc(100vw - 32px));
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    #mode-banner, .mp-lobby-bar, #btn-change-map, #btn-squad-mode {
+      display: none !important;
+    }
+    .btn-play-mp {
+      margin: 0 0 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: .86rem;
+      background: rgba(5,65,100,.86);
+      border: 1px solid rgba(125,211,252,.7);
+    }
+    .btn-play-main {
+      min-height: 58px;
+      padding: 12px 18px;
+      border: 2px solid #fff0a6;
+      border-radius: 13px;
+      background: linear-gradient(105deg,#f59e0b,#facc15 58%,#fb923c);
+      color: #fff;
+      font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+      letter-spacing: .5px;
+      text-shadow: 0 2px 4px rgba(100,45,0,.55);
+      box-shadow: 0 7px 0 rgba(124,58,12,.72), 0 10px 28px rgba(251,146,60,.45);
+      transform: skewX(-5deg);
+    }
+    .btn-play-main:hover { background: linear-gradient(105deg,#fbbf24,#fde047 58%,#fdba74); }
+    #hero-tag-overlay {
+      left: 25%;
+      top: 10%;
+      transform: translateX(-50%);
+    }
+    #right-rank-stack { right: 20px; top: 82px; bottom: auto; }
+    .bottom-bar {
+      height: 58px;
+      background: linear-gradient(0deg,rgba(3,8,18,.52),transparent);
+    }
+    .bottom-hints { display: none; }
+    .bottom-actions { margin-left: auto; }
+    .lobby-action-btn {
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: rgba(8,20,38,.65);
+      backdrop-filter: blur(8px);
+    }
+    @media (max-width: 760px) {
+      .top-nav { padding: 6px 8px; }
+      .nav-left {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        max-width: none;
+        overflow-x: auto;
+        gap: 4px;
+        padding: 5px;
+      }
+      .nav-tab { font-size: .58rem; padding: 8px 7px; }
+      .nav-right { top: 7px; right: 8px; }
+      #play-panel { right: 10px; bottom: 76px; width: min(210px, 56vw); }
+      #hero-tag-overlay { left: 28%; top: 12%; }
+      #right-rank-stack { right: 10px; top: 58px; transform: scale(.78); transform-origin: top right; }
+      .bottom-actions { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -1185,7 +1301,7 @@
       <button id="btn-change-map" class="btn-change">CHANGE</button>
       <button id="btn-squad-mode" class="btn-squad">DUO - FILL</button>
       <button id="btn-play-multiplayer" class="btn-play-mp">🌐 JOGAR MULTIPLAYER</button>
-      <button id="btn-play-lobby" class="btn-play-main">JOGAR SOLO</button>
+      <button id="btn-play-lobby" class="btn-play-main">UNITE BATTLE</button>
     </aside>
 
     <div id="skin-quick-dock" title="Trocar Skin do Personagem"></div>
@@ -1928,7 +2044,7 @@
 
     const heroGroup = new THREE.Group();
     heroGroup.visible = true;
-    heroGroup.position.set(0, 0, 0);
+    heroGroup.position.set(-1.55, 0, 0);
     lobbyStageGroup.add(heroGroup);
 
     // Personagem voxel 3D baseado no boneco enviado: boné vermelho, cabelo branco,
@@ -4385,8 +4501,10 @@
 
       camera.fov = 75;
       camera.updateProjectionMatrix();
-      camera.position.set(0, 2.35, 5.6);
-      camera.lookAt(0, 1.45, 0);
+      camera.fov = 60;
+      camera.updateProjectionMatrix();
+      camera.position.set(0, 2.45, 5.2);
+      camera.lookAt(0, 1.5, 0);
 
       try {
         if (document.exitPointerLock && document.pointerLockElement) {
@@ -4787,8 +4905,10 @@
           // Mantém a pose de apoio do rifle durante a animação idle do lobby.
         }
 
-        camera.position.set(0, 2.35, 5.6);
-        camera.lookAt(0, 1.45, 0);
+        camera.fov = 60;
+        camera.updateProjectionMatrix();
+        camera.position.set(0, 2.45, 5.2);
+        camera.lookAt(0, 1.5, 0);
       } else if (mode === 'FPS') {
         updatePlayer(dt);
         updateBots(dt);
