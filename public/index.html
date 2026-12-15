@@ -611,9 +611,11 @@
       max-width: calc(100vw - 48px);
       max-height: calc(100vh - 165px);
       overflow-y: auto;
-      z-index: 25;
-      pointer-events: auto;
-      background: rgba(8, 17, 34, 0.94);
+      z-index: 10000 !important;
+      pointer-events: auto !important;
+      isolation: isolate;
+      touch-action: pan-y;
+      background: rgba(8, 17, 34, 0.98);
       border: 1px solid rgba(125, 211, 252, 0.45);
       border-radius: 10px;
       padding: 16px;
@@ -623,6 +625,15 @@
 
     #lobby-drawer.hidden {
       display: none;
+    }
+    #lobby-drawer, #lobby-drawer * {
+      pointer-events: auto !important;
+    }
+    #lobby-drawer button, #lobby-drawer .locker-item {
+      position: relative;
+      z-index: 1;
+      touch-action: manipulation;
+      cursor: pointer;
     }
 
     .drawer-card {
