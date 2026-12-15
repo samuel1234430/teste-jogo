@@ -1239,6 +1239,64 @@
       #right-rank-stack { right: 10px; top: 58px; transform: scale(.78); transform-origin: top right; }
       .bottom-actions { display: none; }
     }
+
+    /* Seletor de modos estilo lobby de shooter mobile */
+    #mode-select-overlay {
+      position: fixed; inset: 0; z-index: 80;
+      display: none; align-items: center; justify-content: center;
+      padding: 18px;
+      background: rgba(3,9,22,.72);
+      backdrop-filter: blur(7px);
+      pointer-events: auto;
+    }
+    #mode-select-overlay.open { display: flex; }
+    .mode-select-window {
+      width: min(760px, 100%);
+      padding: 18px;
+      border: 1px solid rgba(125,211,252,.65);
+      border-radius: 16px;
+      background: linear-gradient(145deg,rgba(10,35,65,.98),rgba(8,16,35,.98));
+      box-shadow: 0 24px 80px rgba(0,0,0,.65), inset 0 1px rgba(255,255,255,.12);
+    }
+    .mode-select-heading {
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      margin-bottom:14px;
+      color:#fff; font:700 1.2rem 'Chakra Petch',sans-serif;
+      letter-spacing:1px; text-transform:uppercase;
+    }
+    #mode-select-close {
+      border:1px solid rgba(255,255,255,.25); border-radius:8px;
+      background:rgba(255,255,255,.08); color:#fff; padding:7px 11px;
+      font-weight:700; cursor:pointer;
+    }
+    .mode-select-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .mode-choice {
+      position:relative; min-height:190px; overflow:hidden;
+      display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start;
+      padding:18px; text-align:left; color:#fff; cursor:pointer;
+      border:2px solid rgba(125,211,252,.35); border-radius:12px;
+      background:linear-gradient(155deg,rgba(14,116,144,.58),rgba(15,23,42,.96) 72%);
+      transition:transform .15s,border-color .15s,box-shadow .15s;
+    }
+    .mode-choice:nth-child(2) {
+      background:linear-gradient(155deg,rgba(124,58,237,.58),rgba(15,23,42,.97) 72%);
+    }
+    .mode-choice:hover,.mode-choice:focus-visible {
+      transform:translateY(-3px); border-color:#facc15;
+      box-shadow:0 0 22px rgba(56,189,248,.25); outline:none;
+    }
+    .mode-choice-icon { position:absolute; right:14px; top:8px; font-size:4rem; opacity:.78; filter:drop-shadow(0 6px 8px #020617); }
+    .mode-choice-title { position:relative; font:700 1.45rem 'Chakra Petch',sans-serif; color:#fde68a; }
+    .mode-choice-desc { position:relative; margin-top:5px; color:#dbeafe; font-size:.84rem; line-height:1.35; }
+    .mode-select-note { margin-top:12px; color:#94a3b8; font-size:.75rem; text-align:center; }
+    @media(max-width:560px) {
+      .mode-select-window { padding:13px; }
+      .mode-select-grid { grid-template-columns:1fr; gap:9px; }
+      .mode-choice { min-height:125px; padding:13px; }
+      .mode-choice-icon { font-size:3rem; }
+      .mode-choice-title { font-size:1.2rem; }
+      .mode-select-heading { font-size:1rem; }
+    }
   </style>
 </head>
 <body>
@@ -1301,8 +1359,31 @@
       <button id="btn-change-map" class="btn-change">CHANGE</button>
       <button id="btn-squad-mode" class="btn-squad">DUO - FILL</button>
       <button id="btn-play-multiplayer" class="btn-play-mp">🌐 JOGAR MULTIPLAYER</button>
+
       <button id="btn-play-lobby" class="btn-play-main">UNITE BATTLE</button>
     </aside>
+
+    <div id="mode-select-overlay" role="dialog" aria-modal="true" aria-label="Selecionar modo de jogo">
+      <section class="mode-select-window">
+        <div class="mode-select-heading">
+          <span>SELECIONAR MODO</span>
+          <button id="mode-select-close" type="button">FECHAR ✕</button>
+        </div>
+        <div class="mode-select-grid">
+          <button class="mode-choice" id="mode-choice-solo" type="button">
+            <span class="mode-choice-icon">⚔️</span>
+            <span class="mode-choice-title">SOLO / BOTS</span>
+            <span class="mode-choice-desc">Entre direto na batalha contra os bots.</span>
+          </button>
+          <button class="mode-choice" id="mode-choice-mp" type="button">
+            <span class="mode-choice-icon">🌐</span>
+            <span class="mode-choice-title">MULTIPLAYER</span>
+            <span class="mode-choice-desc">Entre em uma sala e jogue com outros jogadores.</span>
+          </button>
+        </div>
+        <div class="mode-select-note">Escolha como deseja jogar no SIGMAS FIRE.</div>
+      </section>
+    </div>
 
     <div id="skin-quick-dock" title="Trocar Skin do Personagem"></div>
 
@@ -4556,8 +4637,29 @@
       });
     }
 
+    const modeSelectOverlay = document.getElementById('mode-select-overlay');
     const btnPlay = document.getElementById('btn-play-lobby');
-    if (btnPlay) btnPlay.addEventListener('click', enterFpsMode);
+    const closeModeSelect = () => { if (modeSelectOverlay) modeSelectOverlay.classList.remove('open'); };
+    if (btnPlay) btnPlay.addEventListener('click', () => {
+      if (modeSelectOverlay) modeSelectOverlay.classList.add('open');
+    });
+    const closeModeBtn = document.getElementById('mode-select-close');
+    if (closeModeBtn) closeModeBtn.addEventListener('click', closeModeSelect);
+    if (modeSelectOverlay) modeSelectOverlay.addEventListener('click', event => {
+      if (event.target === modeSelectOverlay) closeModeSelect();
+    });
+    const soloModeChoice = document.getElementById('mode-choice-solo');
+    if (soloModeChoice) soloModeChoice.addEventListener('click', () => {
+      closeModeSelect();
+      multiplayerEnabled = false;
+      enterFpsMode();
+    });
+    const mpModeChoice = document.getElementById('mode-choice-mp');
+    if (mpModeChoice) mpModeChoice.addEventListener('click', () => {
+      closeModeSelect();
+      const mpButton = document.getElementById('btn-play-multiplayer');
+      if (mpButton) mpButton.click();
+    });
 
     const btnPlayMultiplayer = document.getElementById('btn-play-multiplayer');
     if (btnPlayMultiplayer) {
