@@ -2516,7 +2516,7 @@
     const victoryFlagGroup = new THREE.Group();
     victoryFlagGroup.visible = false;
     // Bandeirão inspirado na referência: mastro alto plantado ao lado do operador e tecido grande.
-    victoryFlagGroup.position.set(1.48, 0.02, -0.22);
+    victoryFlagGroup.position.set(1.05, 0.02, -0.22);
     const flagPoleMat = new THREE.MeshStandardMaterial({color:0x252a35,metalness:0.72,roughness:0.3});
     const flagClothMat = new THREE.MeshStandardMaterial({color:0x321016,roughness:0.9,side:THREE.DoubleSide,emissive:0x260507,emissiveIntensity:0.22});
     const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.052,2.85,10),flagPoleMat);
