@@ -2518,38 +2518,39 @@
     // Bandeirão inspirado na referência: mastro alto plantado ao lado do operador e tecido grande.
     victoryFlagGroup.position.set(1.05, 0.02, -0.22);
     const flagPoleMat = new THREE.MeshStandardMaterial({color:0x252a35,metalness:0.72,roughness:0.3});
-    const flagClothMat = new THREE.MeshStandardMaterial({color:0x321016,roughness:0.9,side:THREE.DoubleSide,emissive:0x260507,emissiveIntensity:0.22});
-    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.052,2.85,10),flagPoleMat);
-    flagPole.position.set(0,1.38,0);
-    victoryFlagGroup.add(flagPole);
+    // Modelo 3 escolhido: bandeirão preto/cinza com caveira coroada.
+    // Arte vetorial embutida no jogo para não depender de arquivo externo.
+    const bannerSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="760" viewBox="0 0 640 760">
+      <defs>
+        <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#34343a"/><stop offset=".48" stop-color="#17181d"/><stop offset="1" stop-color="#090a0e"/></linearGradient>
+        <linearGradient id="skull" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f1eee1"/><stop offset="1" stop-color="#aaa99e"/></linearGradient>
+        <filter id="shade"><feGaussianBlur stdDeviation="12"/></filter>
+      </defs>
+      <path d="M65 42 Q155 5 235 35 L320 18 Q410 2 490 48 L575 80 L558 650 L520 625 L490 704 L450 658 L410 742 L370 666 L330 728 L290 666 L245 710 L210 650 L165 680 L130 625 L82 645 Z" fill="#050609" opacity=".8" filter="url(#shade)"/>
+      <path d="M55 38 Q145 4 235 31 L320 18 Q420 3 500 48 L585 82 L565 620 L525 604 L495 685 L454 634 L416 725 L373 642 L330 705 L289 642 L244 682 L207 625 L162 650 L126 600 L78 620 Z" fill="url(#cloth)" stroke="#77777a" stroke-width="12"/>
+      <path d="M65 50 Q165 14 240 43 Q330 8 420 34 L560 88" fill="none" stroke="#a4a3a0" stroke-width="10" opacity=".55"/>
+      <path d="M88 150 Q210 240 320 210 Q440 235 550 145" fill="none" stroke="#55565c" stroke-width="18" opacity=".55"/>
+      <path d="M205 175 L220 115 L255 150 L285 80 L320 143 L355 80 L385 150 L420 112 L438 178 Z" fill="#c5c2b6" stroke="#090a0e" stroke-width="18" stroke-linejoin="round"/>
+      <path d="M205 175 L220 115 L255 150 L285 80 L320 143 L355 80 L385 150 L420 112 L438 178" fill="none" stroke="#e2ded0" stroke-width="8"/>
+      <path d="M215 220 Q250 170 320 180 Q395 168 430 220 L450 330 L410 405 L375 430 L265 430 L230 395 L190 320 Z" fill="url(#skull)" stroke="#08090d" stroke-width="22"/>
+      <path d="M235 275 Q270 230 305 265 L292 315 L240 325 Z M338 265 Q380 225 410 275 L405 325 L350 315 Z" fill="#101116" stroke="#77766e" stroke-width="9"/>
+      <path d="M300 325 L320 295 L340 330 L320 365 Z" fill="#222329"/>
+      <path d="M255 365 L285 375 L300 355 L320 380 L340 355 L355 375 L390 365 L382 415 L355 438 L285 438 L260 415 Z" fill="#d4d0c3" stroke="#111217" stroke-width="14"/>
+      <path d="M285 388 L300 415 M320 385 L320 430 M355 388 L340 415" stroke="#24252a" stroke-width="12"/>
+      <path d="M130 500 L200 470 L250 495 L290 470 L350 500 L410 470 L500 510" fill="none" stroke="#aaa79a" stroke-width="12" opacity=".75"/>
+      <path d="M130 535 L220 520 L280 545 L350 520 L440 540 L510 515" fill="none" stroke="#4e5056" stroke-width="14"/>
+      <path d="M90 590 L140 615 L180 580 M470 590 L515 620 L550 580" fill="none" stroke="#88877e" stroke-width="10"/>
+    </svg>`;
+    const bannerTexture = new THREE.TextureLoader().load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bannerSvg));
+    bannerTexture.colorSpace = THREE.SRGBColorSpace;
+    const flagClothMat = new THREE.MeshStandardMaterial({map:bannerTexture,roughness:0.92,side:THREE.DoubleSide,transparent:true});
     const flagCloth = new THREE.Mesh(new THREE.PlaneGeometry(1.58,1.82,16,12),flagClothMat);
     flagCloth.position.set(0.78,2.08,0.025);
     flagCloth.rotation.y = -0.06;
     victoryFlagGroup.add(flagCloth);
     const flagClothBase = Float32Array.from(flagCloth.geometry.attributes.position.array);
-    const skullMat = new THREE.MeshStandardMaterial({color:0xd8d0c0,roughness:0.95});
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.25,10,8),skullMat);
-    skull.scale.set(1.12,0.92,0.18); skull.position.set(0.78,2.12,0.075);
-    victoryFlagGroup.add(skull);
-    [-0.12,0.12].forEach(x => {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075,8,6),new THREE.MeshBasicMaterial({color:0x271015}));
-      eye.position.set(0.78+x,2.16,0.14); victoryFlagGroup.add(eye);
-    });
-    const bannerMark = new THREE.Mesh(new THREE.TorusGeometry(0.34,0.028,6,24),new THREE.MeshBasicMaterial({color:0xd7c7a8}));
-    bannerMark.position.set(0.78,2.12,0.12); victoryFlagGroup.add(bannerMark);
-    const flameMat = new THREE.MeshStandardMaterial({color:0xff7a18,emissive:0xff4b08,emissiveIntensity:1.35,transparent:true,opacity:0.88});
-    const fireRing = new THREE.Mesh(new THREE.TorusGeometry(0.62,0.055,8,32),flameMat);
-    fireRing.rotation.x = Math.PI/2; fireRing.position.set(0,0.10,0.12);
-    const fireHalo = new THREE.Mesh(new THREE.TorusGeometry(0.74,0.028,6,32),new THREE.MeshBasicMaterial({color:0xffc247,transparent:true,opacity:0.78}));
-    fireHalo.rotation.x = Math.PI/2; fireHalo.position.set(0,0.13,0.12);
-    const flameGroup = new THREE.Group(); flameGroup.add(fireRing,fireHalo);
-    for(let n=0;n<10;n++){
-      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.10,0.34,5),flameMat);
-      const a=(n/10)*Math.PI*2; flame.position.set(Math.cos(a)*0.62,0.20,Math.sin(a)*0.62);
-      flame.rotation.z=-Math.cos(a)*0.28; flame.rotation.x=Math.sin(a)*0.28;
-      flameGroup.add(flame);
-    }
-    heroGroup.add(victoryFlagGroup,flameGroup);
+    heroGroup.add(victoryFlagGroup);
+
 
 
     function applySkinToHero(skinId) {
