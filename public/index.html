@@ -2519,15 +2519,19 @@
     victoryFlagGroup.position.set(1.05, 0.02, -0.22);
     const flagPoleMat = new THREE.MeshStandardMaterial({color:0x252a35,metalness:0.72,roughness:0.3});
     // Mastro vertical e haste horizontal: o tecido fica realmente pendurado, não flutuando.
-    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.055,3.55,10),flagPoleMat);
-    flagPole.position.set(0,1.76,0);
+    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.075,3.75,12),flagPoleMat);
+    // Mastro na borda externa direita do tecido, à frente do personagem para não ficar escondido.
+    flagPole.position.set(1.78,1.88,0.12);
+    flagPole.renderOrder = 4;
     victoryFlagGroup.add(flagPole);
-    const flagTopBar = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,1.82,8),flagPoleMat);
+    const flagTopBar = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,1.82,10),flagPoleMat);
     flagTopBar.rotation.z = Math.PI/2;
-    flagTopBar.position.set(0.88,3.43,0);
+    flagTopBar.position.set(0.88,3.43,0.12);
+    flagTopBar.renderOrder = 4;
     victoryFlagGroup.add(flagTopBar);
-    const poleTip = new THREE.Mesh(new THREE.ConeGeometry(0.09,0.28,8),flagPoleMat);
-    poleTip.position.set(0,3.72,0);
+    const poleTip = new THREE.Mesh(new THREE.ConeGeometry(0.105,0.30,10),flagPoleMat);
+    poleTip.position.set(1.78,3.90,0.12);
+    poleTip.renderOrder = 4;
     victoryFlagGroup.add(poleTip);
     // Modelo 3 escolhido: bandeirão preto/cinza com caveira coroada.
     // Arte vetorial embutida no jogo para não depender de arquivo externo.
