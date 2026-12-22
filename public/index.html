@@ -3791,15 +3791,19 @@
       nexSocket.on('connect', () => {
         mpManager.connected = true;
         mpManager.clientId = nexSocket.id;
-        if (pendingPublicMatch) nexSocket.emit('quickPlay');
-        else nexSocket.emit('joinRoom', { room: roomCode, mode: pendingMultiplayerMode });
+        if (pendingPublicMatch) {
+          nexSocket.emit('quickPlay');
+          pendingPublicMatch = false;
+        } else nexSocket.emit('joinRoom', { room: roomCode, mode: pendingMultiplayerMode });
         multiplayerEnabled = true;
         mpManager.updateUI();
         showLobbyToast('Conectado ao servidor SIGMAS FIRE!');
         if (pendingMultiplayerStart) {
           pendingMultiplayerStart = false;
           const mpButton = document.getElementById('btn-play-multiplayer');
-          if (mpButton) { mpButton.disabled = false; mpButton.textContent = '🌐 JOGAR MULTIPLAYER'; }
+          if (mpButton) { mpButton.disabled = false; mpButton.textContent = '🌐 JOGAR COM CÓDIGO'; }
+          const publicButton = document.getElementById('btn-play-public');
+          if (publicButton) { publicButton.disabled = false; publicButton.textContent = '⚡ JOGAR AGORA'; }
           enterFpsMode();
         }
       });
@@ -3834,7 +3838,10 @@
         multiplayerEnabled = false;
         pendingMultiplayerStart = false;
         const mpButton = document.getElementById('btn-play-multiplayer');
-        if (mpButton) { mpButton.disabled = false; mpButton.textContent = '🌐 JOGAR MULTIPLAYER'; }
+        if (mpButton) { mpButton.disabled = false; mpButton.textContent = '🌐 JOGAR COM CÓDIGO'; }
+        const publicButton = document.getElementById('btn-play-public');
+        if (publicButton) { publicButton.disabled = false; publicButton.textContent = '⚡ JOGAR AGORA'; }
+        pendingPublicMatch = false;
         mpManager.updateUI();
         showLobbyToast('Não foi possível conectar ao servidor. Tente novamente.');
       });
