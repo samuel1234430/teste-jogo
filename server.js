@@ -130,6 +130,18 @@ function normalizeRoom(value) {
   return room.length >= 3 ? room : 'SALA-01';
 }
 
+function findPublicMatchRoom(excludeId) {
+  for (let index = 1; index <= 100; index++) {
+    const room = 'PUBLIC-TDM-' + String(index).padStart(2, '0');
+    const occupants = [...players.values()].filter(q =>
+      q.id !== excludeId && q.room === room && q.gameMode === 'team-deathmatch'
+    ).length;
+    const match = teamMatches.get(room);
+    if (occupants < 10 && !(match && match.finished)) return room;
+  }
+  return 'PUBLIC-TDM-01';
+}
+
 function joinPlayerRoom(socket, p, requestedRoom, requestedMode = 'solo') {
   const room = normalizeRoom(requestedRoom);
   const gameMode = requestedMode === 'team-deathmatch' ? 'team-deathmatch' : 'solo';
@@ -172,6 +184,14 @@ io.on('connection', socket => {
   socket.on('joinRoom', data => {
     if (!players.has(socket.id)) return;
     joinPlayerRoom(socket, p, data && data.room, data && data.mode);
+  });
+
+  // Matchmaking público: coloca o jogador na primeira sala TDM disponível (máx. 10).
+  socket.on('quickPlay', () => {
+    if (!players.has(socket.id)) return;
+    const room = findPublicMatchRoom(socket.id);
+    joinPlayerRoom(socket, p, room, 'team-deathmatch');
+    socket.emit('quickPlayJoined', { room });
   });
 
   socket.on('move', data => {

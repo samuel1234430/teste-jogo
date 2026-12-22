@@ -1530,7 +1530,8 @@
 
       <button id="btn-change-map" class="btn-change">CHANGE</button>
       <button id="btn-squad-mode" class="btn-squad">DUO - FILL</button>
-      <button id="btn-play-multiplayer" class="btn-play-mp">🌐 JOGAR MULTIPLAYER</button>
+      <button id="btn-play-public" class="btn-play-mp" style="bottom:104px;background:linear-gradient(135deg,#16a34a,#059669);">⚡ JOGAR AGORA</button>
+      <button id="btn-play-multiplayer" class="btn-play-mp">🌐 JOGAR COM CÓDIGO</button>
 
       <button id="btn-play-lobby" class="btn-play-main">START</button>
     </aside>
@@ -3780,6 +3781,7 @@
     }
 
     let pendingMultiplayerStart = false;
+    let pendingPublicMatch = false;
     let pendingMultiplayerMode = 'solo';
     const mpManager = new MultiplayerSyncManager();
 
@@ -3789,15 +3791,28 @@
       nexSocket.on('connect', () => {
         mpManager.connected = true;
         mpManager.clientId = nexSocket.id;
-        nexSocket.emit('joinRoom', { room: roomCode, mode: pendingMultiplayerMode });
+        if (pendingPublicMatch) {
+          nexSocket.emit('quickPlay');
+          pendingPublicMatch = false;
+        } else nexSocket.emit('joinRoom', { room: roomCode, mode: pendingMultiplayerMode });
         multiplayerEnabled = true;
         mpManager.updateUI();
         showLobbyToast('Conectado ao servidor SIGMAS FIRE!');
         if (pendingMultiplayerStart) {
           pendingMultiplayerStart = false;
           const mpButton = document.getElementById('btn-play-multiplayer');
-          if (mpButton) { mpButton.disabled = false; mpButton.textContent = '🌐 JOGAR MULTIPLAYER'; }
+          if (mpButton) { mpButton.disabled = false; mpButton.textContent = '🌐 JOGAR COM CÓDIGO'; }
+          const publicButton = document.getElementById('btn-play-public');
+          if (publicButton) { publicButton.disabled = false; publicButton.textContent = '⚡ JOGAR AGORA'; }
           enterFpsMode();
+        }
+      });
+      nexSocket.on('quickPlayJoined', data => {
+        if (data && data.room) {
+          roomCode = data.room;
+          const status = document.getElementById('mp-status-text');
+          if (status) status.textContent = 'Partida pública • Sala ' + roomCode;
+          mpManager.updateUI();
         }
       });
       nexSocket.on('welcome', data => {
@@ -3823,7 +3838,10 @@
         multiplayerEnabled = false;
         pendingMultiplayerStart = false;
         const mpButton = document.getElementById('btn-play-multiplayer');
-        if (mpButton) { mpButton.disabled = false; mpButton.textContent = '🌐 JOGAR MULTIPLAYER'; }
+        if (mpButton) { mpButton.disabled = false; mpButton.textContent = '🌐 JOGAR COM CÓDIGO'; }
+        const publicButton = document.getElementById('btn-play-public');
+        if (publicButton) { publicButton.disabled = false; publicButton.textContent = '⚡ JOGAR AGORA'; }
+        pendingPublicMatch = false;
         mpManager.updateUI();
         showLobbyToast('Não foi possível conectar ao servidor. Tente novamente.');
       });
@@ -5088,6 +5106,35 @@
         btnPlayMultiplayer.disabled = true;
         btnPlayMultiplayer.textContent = 'CONECTANDO...';
         mpManager.connect(room);
+      });
+    }
+
+    const btnPlayPublic = document.getElementById('btn-play-public');
+    if (btnPlayPublic) {
+      btnPlayPublic.addEventListener('click', () => {
+        if (pendingMultiplayerStart) return;
+        trainingMode = false;
+        pendingMultiplayerMode = 'team-deathmatch';
+        pendingPublicMatch = true;
+        const trainingHud = document.getElementById('training-hud');
+        if (trainingHud) trainingHud.style.display = 'none';
+        if (!nexSocket) {
+          pendingPublicMatch = false;
+          showLobbyToast('Servidor multiplayer indisponível neste momento.');
+          return;
+        }
+        if (nexSocket.connected) {
+          nexSocket.emit('quickPlay');
+          multiplayerEnabled = true;
+          mpManager.connected = true;
+          mpManager.updateUI();
+          enterFpsMode();
+          return;
+        }
+        pendingMultiplayerStart = true;
+        btnPlayPublic.disabled = true;
+        btnPlayPublic.textContent = 'PROCURANDO PARTIDA...';
+        mpManager.connect('PUBLIC');
       });
     }
 
