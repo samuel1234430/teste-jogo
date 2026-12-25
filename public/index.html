@@ -5,7 +5,32 @@
 let scene,camera,renderer,player,remote={},socket,id,kills=0,health=100,yaw=0,pitch=0,keys={};
 const score=document.querySelector('#score');
 function block(x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color}));m.position.set(x,y,z);scene.add(m);return m}
-function start(){document.querySelector('#lobby').style.display='none';scene=new THREE.Scene();scene.background=new THREE.Color(0x86a6b4);scene.fog=new THREE.Fog(0x86a6b4,25,90);camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);scene.add(new THREE.HemisphereLight(0xffffff,0x53616a,2));let sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(10,20,8);scene.add(sun);block(0,-.4,0,50,.8,50,0x68756d);for(let i=-24;i<=24;i+=8){block(i,2,-24,7,4,1,0x8b8174);block(i,2,24,7,4,1,0x8b8174);block(-24,2,i,1,4,7,0x8b8174);block(24,2,i,1,4,7,0x8b8174)}for(let i=0;i<12;i++){let x=(Math.random()-.5)*32,z=(Math.random()-.5)*32;if(Math.abs(x)>5||Math.abs(z)>5)block(x,.8,z,2,1.6,2,0x68747b)}
+function start(){document.querySelector('#lobby').style.display='none';scene=new THREE.Scene();scene.background=new THREE.Color(0x071426);scene.fog=new THREE.Fog(0x10263a,38,125);camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);scene.add(new THREE.HemisphereLight(0xffffff,0x53616a,2));let sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(10,20,8);scene.add(sun);
+// Skyline futurista: torres de metal escuro, paineis de vidro e luzes neon.
+function futuristicTower(x,z,w,h,d,seed){
+  const tower=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:0x142b43,metalness:.78,roughness:.26}));
+  tower.position.set(x,h/2-0.15,z);scene.add(tower);
+  const glass=new THREE.Mesh(new THREE.BoxGeometry(w*.68,h*.88,d*.035),new THREE.MeshStandardMaterial({color:0x164b70,metalness:.45,roughness:.18,emissive:0x06223c,emissiveIntensity:.7}));
+  glass.position.set(x,h*.5,z-d*.51);scene.add(glass);
+  const cyan=new THREE.MeshBasicMaterial({color:0x22d9ff});
+  const violet=new THREE.MeshBasicMaterial({color:0x9b5cff});
+  for(let side of [-1,1]){
+    const edge=new THREE.Mesh(new THREE.BoxGeometry(.09,h*.94,.11),side===1?cyan:violet);
+    edge.position.set(x+side*(w*.46),h*.5,z-d*.53);scene.add(edge);
+  }
+  for(let row=1;row<Math.floor(h/2);row+=2){
+    const band=new THREE.Mesh(new THREE.BoxGeometry(w*.76,.055,.09),row%4===1?cyan:violet);
+    band.position.set(x,h*.18+row,z-d*.55);scene.add(band);
+  }
+  const crown=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.22,d*.72),new THREE.MeshBasicMaterial({color:seed%2?0x22d9ff:0x9b5cff}));
+  crown.position.set(x,h+.02,z);scene.add(crown);
+}
+[
+ [-38,-39,8,22,8],[-25,-48,7,15,7],[-10,-43,9,27,8],[8,-47,8,19,8],[27,-42,10,25,9],[43,-35,7,17,7],
+ [-42,2,8,18,8],[-39,34,9,25,9],[-20,43,8,16,8],[2,46,10,28,9],[24,43,8,20,8],[42,27,9,24,8],
+ [-46,-17,7,14,7],[46,-12,8,19,8]
+].forEach((v,i)=>futuristicTower(v[0],v[1],v[2],v[3],v[4],i));
+block(0,-.4,0,50,.8,50,0x182b38);for(let i=-24;i<=24;i+=8){block(i,2,-24,7,4,1,0x8b8174);block(i,2,24,7,4,1,0x8b8174);block(-24,2,i,1,4,7,0x8b8174);block(24,2,i,1,4,7,0x8b8174)}for(let i=0;i<12;i++){let x=(Math.random()-.5)*32,z=(Math.random()-.5)*32;if(Math.abs(x)>5||Math.abs(z)>5)block(x,.8,z,2,1.6,2,0x68747b)}
 player=block(0,1,0,.8,2,.8,0x2476d2);camera.position.set(0,1.65,0);socket=io();socket.on('welcome',d=>{id=d.id;d.players.forEach(addRemote)});socket.on('joined',addRemote);socket.on('moved',p=>{if(p.id!==id&&remote[p.id])remote[p.id].position.set(p.x,1,p.z)});socket.on('left',rid=>{if(remote[rid]){scene.remove(remote[rid]);delete remote[rid]}});socket.on('stats',d=>{if(d.id===id)health=d.health;else if(d.id===id){}score.textContent='Vida: '+health+' | Eliminações: '+kills});animate()}
 function addRemote(p){if(p.id===id)return;let m=block(p.x,1,p.z,.8,2,.8,0xd94b45);remote[p.id]=m}
 function animate(){requestAnimationFrame(animate);let f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);let dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*.13,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*.13;player.position.x=Math.max(-22,Math.min(22,player.position.x+dx));player.position.z=Math.max(-22,Math.min(22,player.position.z+dz));camera.position.set(player.position.x,1.65,player.position.z);camera.rotation.set(pitch,yaw,0,'YXZ');if(socket?.connected)socket.emit('move',{x:player.position.x,z:player.position.z,yaw});renderer.render(scene,camera)}
