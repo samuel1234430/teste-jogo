@@ -2237,35 +2237,58 @@
     lobbyArchitecture.position.z = -5.5;
     lobbyStageGroup.add(lobbyArchitecture);
     const towerMaterials = [
-      new THREE.MeshStandardMaterial({ color: 0x9eb9c5, roughness: 0.48, metalness: 0.42 }),
-      new THREE.MeshStandardMaterial({ color: 0x315b73, roughness: 0.38, metalness: 0.55 }),
-      new THREE.MeshStandardMaterial({ color: 0xd7e6e9, roughness: 0.52, metalness: 0.22 })
+      new THREE.MeshStandardMaterial({ color: 0x142b43, roughness: 0.28, metalness: 0.82 }),
+      new THREE.MeshStandardMaterial({ color: 0x203d5b, roughness: 0.24, metalness: 0.76 }),
+      new THREE.MeshStandardMaterial({ color: 0x0b1d32, roughness: 0.2, metalness: 0.88 })
     ];
-    const windowMaterial = new THREE.MeshBasicMaterial({ color: 0x8be4ff });
+    const windowMaterial = new THREE.MeshBasicMaterial({ color: 0x31dfff });
+    const violetNeonMaterial = new THREE.MeshBasicMaterial({ color: 0x9b5cff });
+    const glassMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0x0d4266, metalness: 0.48, roughness: 0.16,
+      transparent: true, opacity: 0.82, emissive: 0x06233d, emissiveIntensity: 0.7
+    });
     function addLobbyTower(x, z, w, h, d, materialIndex = 0) {
       const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), towerMaterials[materialIndex]);
       tower.position.set(x, h / 2 - 0.15, z);
       tower.castShadow = true;
       tower.receiveShadow = true;
       lobbyArchitecture.add(tower);
-      const bands = Math.max(2, Math.floor(h / 2.8));
+
+      // Fachada de vidro escuro com faixas luminosas.
+      const facade = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, h * 0.88, 0.08), glassMaterial);
+      facade.position.set(x, h * 0.5, z + d / 2 + 0.045);
+      lobbyArchitecture.add(facade);
+
+      const bands = Math.max(3, Math.floor(h / 2.2));
       for (let i = 0; i < bands; i++) {
-        const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.12, d + 0.04), windowMaterial);
-        band.position.set(x, 0.9 + i * (h - 1.2) / bands, z + d / 2 + 0.025);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.84, 0.075, 0.12), i % 3 === 0 ? violetNeonMaterial : windowMaterial);
+        band.position.set(x, 0.8 + i * (h - 1.0) / bands, z + d / 2 + 0.12);
         lobbyArchitecture.add(band);
       }
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 1.12, 0.32, d * 1.08), towerMaterials[2]);
+
+      // Colunas neon nas quinas para dar silhueta tecnológica.
+      [-1, 1].forEach(side => {
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.09, h * 0.94, 0.12), side < 0 ? windowMaterial : violetNeonMaterial);
+        edge.position.set(x + side * w * 0.46, h * 0.5, z + d / 2 + 0.13);
+        lobbyArchitecture.add(edge);
+      });
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 1.12, 0.3, d * 1.08), towerMaterials[2]);
       cap.position.set(x, h + 0.02, z);
       lobbyArchitecture.add(cap);
+
+      const crown = new THREE.Mesh(new THREE.BoxGeometry(w * 0.52, 0.18, d * 0.55), windowMaterial);
+      crown.position.set(x, h + 0.25, z);
+      lobbyArchitecture.add(crown);
     }
-    addLobbyTower(-22, -24, 8, 17, 7, 1);
-    addLobbyTower(-12, -30, 7, 12, 7, 0);
-    addLobbyTower(20, -26, 9, 20, 8, 1);
-    addLobbyTower(11, -32, 7, 13, 7, 2);
-    addLobbyTower(-31, -7, 7, 13, 8, 2);
-    addLobbyTower(31, -9, 8, 15, 8, 0);
-    addLobbyTower(-25, 15, 8, 11, 7, 0);
-    addLobbyTower(25, 16, 9, 14, 8, 1);
+    addLobbyTower(-22, -24, 8, 22, 7, 1);
+    addLobbyTower(-12, -30, 7, 16, 7, 0);
+    addLobbyTower(20, -26, 9, 25, 8, 1);
+    addLobbyTower(11, -32, 7, 17, 7, 2);
+    addLobbyTower(-31, -7, 7, 17, 8, 2);
+    addLobbyTower(31, -9, 8, 20, 8, 0);
+    addLobbyTower(-25, 15, 8, 15, 7, 0);
+    addLobbyTower(25, 16, 9, 19, 8, 1);
 
     const archMaterial = new THREE.MeshStandardMaterial({ color: 0x8cbac8, roughness: 0.34, metalness: 0.62 });
     [-1, 1].forEach(side => {
